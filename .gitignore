@@ -1,0 +1,9 @@
+*.apk
+*.exe
+*.AppImage
+*.clap
+*.keystore
+node_modules/
+dist/
+build/classes/
+*.o

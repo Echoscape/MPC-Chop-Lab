@@ -1,0 +1,44 @@
+{
+  "name": "echoscape-chop-lab",
+  "productName": "Chop Lab",
+  "version": "1.0.0",
+  "description": "ECHOSCAPE Chop Lab: sample chopper, drum machine and sequencer for MPC",
+  "author": "ECHOSCAPE",
+  "main": "app/main.js",
+  "build": {
+    "appId": "us.thumpermusic.choplab",
+    "productName": "Chop Lab",
+    "files": [
+      "app/**"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Chop Lab",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "artifactName": "ChopLab-Setup-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  }
+}
