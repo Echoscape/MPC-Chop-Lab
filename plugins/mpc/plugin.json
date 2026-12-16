@@ -1,0 +1,20 @@
+{
+  "name": "Chop Lab",
+  "manufacturer": "ECHOSCAPE",
+  "version": "2.0.0",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "EcCL",
+  "category": "Sampler",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "file32": "VST/chop-lab-arm32.so",
+  "file64": "VST/chop-lab-arm64.so",
+  "macOS-arm64": "VST/macOS-arm64/Chop Lab.vst",
+  "macOS-intel64": "VST/macOS-intel64/Chop Lab.vst",
+  "windows-intel64": "VST/windows-intel64/chop-lab.dll",
+  "description": "Sample chopper: finds tempo, key and transients, chops a WAV across 8 banks of 16 pads, and flips the chops in time with the sequencer.",
+  "author": "ECHOSCAPE",
+  "url": "https://www.thumpermusic.us/",
+  "license": "MIT"
+}
