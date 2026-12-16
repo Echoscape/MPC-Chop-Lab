@@ -9,9 +9,21 @@ A sample finder, analyzer, chopper and sequencer built around the **Akai MPC Liv
 - **Key lock:** retunes every chop to your song key
 - **Stems:** drum solo, drum removal, melodic, bass, plus **Kit to pads** (builds a drum kit on Bank H)
 - **Rearrange:** chop sequencer with randomize and resample-as-new-loop
+- **Chop presets · sampling recipes:** one-tap chop setups for common flips
+- **Sample process:** chipmunk / pitch + speed, texture, select / scrub / play selection, extract selection to a pad, delete outside
+- **Granular** (grain size, density, spray, pitch; preview and print) and **Spectral** FX (preview and print)
+- **Kit:** kit presets (Stock, 808, Tight, Dusty), per-sound choice, pitch and level, plus two insert FX per drum (drive, crush, filter, delay, reverb, chorus)
+- **Arrangement** grid for song mode
 - **FX:** stutter, glitch, bitcrush, reverse, saturation/distortion, delay, reverb
-- **Drum machine:** 10 genres · **Sequencer + song mode**
+- **Drum machine:** 10 genres · **Sequencer + song mode**. Shares tempo with the chop page; “Play against” uses a single phase-locked loop source (no stacking)
 - **Export:** WAV chops, MPC drum programs (.xpm), MIDI sequences, expansion pack (.xpn, experimental)
+
+### Audio engine (recent fixes)
+- Library preview, pad voices and the “against = loop” sample are all tracked and stopped together.
+- Switching tabs stops the transport that belonged to the previous page so samples never keep playing under other tabs.
+- “Play against → The loaded sample” uses **one** looping `AudioBufferSourceNode` aligned to whole bars at the current tempo, instead of spawning a new overlapping source every cycle.
+- Tempo is a single shared clock (`S.tempo`); drums “Follow sample tempo” pulls from the loaded sample’s BPM.
+- Drum insert FX now route into whatever output renders them, so the demo loop, Kit to pads and offline renders work with inserts on.
 
 ## Download
 
