@@ -103,6 +103,9 @@ h2,h3{margin:0;font:600 16px 'Space Grotesk',sans-serif}h3{font-size:15px}
 .pad{aspect-ratio:1;border-radius:10px;border:1px solid #33353F;background:var(--p2);color:var(--mut);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:8px;touch-action:none;user-select:none;-webkit-user-select:none;text-align:left;overflow:hidden}
 .pad .pid,.pad .psh{font:600 10px 'JetBrains Mono',monospace}.pad .pnm{font:700 17px 'Space Grotesk',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .pad.sel{box-shadow:0 0 0 2px #fff}.pad.hit{filter:brightness(1.6)}
+.pad{position:relative}.pad .ms{position:absolute;top:5px;right:5px;display:flex;gap:3px}.pad .ms span,.dms{font:700 10px 'JetBrains Mono',monospace;min-width:20px;height:20px;line-height:18px;text-align:center;border-radius:5px;border:1px solid rgba(255,255,255,.28);background:rgba(14,15,18,.55);color:#E9E9EE;cursor:pointer}
+.pad .ms span.m.on,.dgrid .dms.m.on{background:#0E0F12;border:2px solid #FF4D6D;color:#FF4D6D}.pad .ms span.s.on,.dgrid .dms.s.on{background:#0E0F12;border:2px solid #FFD23F;color:#FFD23F}.pad.muted{filter:saturate(.2) brightness(.55)}
+.dgrid .dlab{display:flex;gap:4px;align-items:center}.dgrid .dlab>button[data-fxrow]{flex:1;min-width:0}.dgrid .dms{flex:0 0 26px;width:26px;height:36px;line-height:32px;padding:0;background:transparent}.dgrid.muted button[data-c]{opacity:.35}
 .banks{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.banks button{min-height:44px;border-radius:8px;border:1px solid var(--ln);background:var(--p2);font:700 14px 'Space Grotesk',sans-serif}.banks button.on{background:var(--cy);border-color:var(--cy);color:#0E0F12}.banks button.has{border-color:#555866}
 .steps{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:4px}.steps button{height:56px;border-radius:6px;border:1px solid transparent;font:700 13px 'JetBrains Mono',monospace;color:#0E0F12;padding:0}.steps button.now{border-color:#fff}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -253,7 +256,7 @@ h2,h3{margin:0;font:600 16px 'Space Grotesk',sans-serif}h3{font-size:15px}
 
 <!-- DRUMS -->
 <style>
-.dgrid{display:grid;grid-template-columns:124px repeat(16,minmax(28px,1fr));gap:4px;min-width:720px;align-items:center}
+.dgrid{display:grid;grid-template-columns:180px repeat(16,minmax(28px,1fr));gap:4px;min-width:780px;align-items:center}
 .dgrid button{height:36px;border-radius:6px;border:1px solid var(--ln);background:#1C1D22;padding:0}.dgrid button.q{background:#24252C}.dgrid button.now{border-color:#fff}
 .pslot{min-width:44px;min-height:40px;border-radius:8px;border:1px solid var(--ln);background:var(--p2);font:700 13px 'Space Grotesk',sans-serif}.pslot.on{background:var(--mg);color:#0E0F12;border-color:var(--mg)}.pslot.has{border-color:var(--cy)}
 </style>
@@ -535,7 +538,9 @@ function stopAllAudio(){for(const v of pool.slice())chokeVoice(v,0);stopPreview(
 function stopPreview(){if(prevSrc){killSrc(prevSrc);prevSrc=null;prevId=null;}}
 function stopLoop(){if(loopSrc){killSrc(loopSrc);loopSrc=null;loopStartAbs=-1;}}
 function renderPoly(){const host=$('#polyRow');if(!host)return;host.innerHTML=[1,4,8,16].map(n=>`<button class="pill ${S.poly===n?'on':''}" data-poly="${n}">${n===1?'Mono':n+' voices'}</button>`).join('');}
-function playPad(i,when,vel,extra){const p=S.pads[i];if(!p)return;const c=ac(),t=when||c.currentTime;
+function padAudible(i){const m=S.padMute||[],so=S.padSolo||[];if(so.some(Boolean))return !!so[i];return !m[i];}
+function drumAudible(r){const m=S.drumMute||[],so=S.drumSolo||[];if(so.some(Boolean))return !!so[r];return !m[r];}
+function playPad(i,when,vel,extra,force){const p=S.pads[i];if(!p)return;if(!force&&!padAudible(i))return;const c=ac(),t=when||c.currentTime;
  for(const v of pool.slice())if(v.pad===i)chokeVoice(v,t);
  const limit=Math.max(1,S.poly|0);
  while(pool.length>=limit){let old=pool[0];for(const v of pool)if(v.born<old.born)old=v;chokeVoice(old,t);}
@@ -771,7 +776,8 @@ $('#sens').onchange=()=>{if(S.cur&&S.mode==='trans'){computeMarkers();defaultPat
 function renderBanks(){for(const host of [$('#banksEdit'),$('#banksSeq')])host.innerHTML=[...BANKS].map((l,b)=>`<button data-b="${b}" class="${b===S.bank?'on':''} ${S.pads.slice(b*16,b*16+16).some(Boolean)?'has':''}" aria-label="Bank ${l}">${l}</button>`).join('');}
 function renderPads(){for(const host of [$('#padsEdit'),$('#padsSeq')]){host.innerHTML=ORDER.map(no=>{const gi=S.bank*16+no-1,p=S.pads[gi];let st='',nm='—',sh='';
   if(p){st=p.kind==='kit'?'background:#2B3A30;color:#E9E9EE':`background:${p.color};color:#0E0F12`;nm=p.name;const t=tuneOf(p);sh=p.kind==='kit'?'kit':(S.keyLock||p.user?(t===0?'±0 st':(t>0?'+':'−')+Math.abs(t)+' st'):(p.note!=null?NOTES[p.note]:''));}
-  return `<button class="pad${gi===S.selPad?' sel':''}" data-i="${gi}" style="${st}"><span class="pid">${padId(gi)}</span><span class="pnm">${esc(nm)}</span><span class="psh">${sh}</span></button>`;}).join('');}
+  const mu=!!(S.padMute||[])[gi],so=!!(S.padSolo||[])[gi],ms=p&&host.id==='padsEdit'?`<span class="ms"><span class="m${mu?' on':''}" data-ms="m" data-i="${gi}" role="button" aria-label="Mute pad ${padId(gi)}" aria-pressed="${mu}">M</span><span class="s${so?' on':''}" data-ms="s" data-i="${gi}" role="button" aria-label="Solo pad ${padId(gi)}" aria-pressed="${so}">S</span></span>`:'';
+  return `<button class="pad${gi===S.selPad?' sel':''}${p&&!padAudible(gi)?' muted':''}" data-i="${gi}" style="${st}">${ms}<span class="pid">${padId(gi)}</span><span class="pnm">${esc(nm)}</span><span class="psh">${sh}</span></button>`;}).join('');}
  renderBanks();renderPadInfo();$('#padCount').textContent=S.pads.filter(Boolean).length+' pads assigned · 8 × 16';}
 function renderPadInfo(){const i=S.selPad,p=S.pads[i];const el=$('#padInfo');if(!p){el.innerHTML=`<span class="lbl">Pad ${padId(i)}</span><p class="mut small" style="margin:0">Empty pad. Chop a sample to fill pads, or build a kit from Drum solo.</p>`;return;}
  el.innerHTML=`<span class="lbl">Selected · Pad ${padId(i)} · ${esc(p.name)}</span><div class="grid2"><div class="ro"><span class="lbl">Start</span><span class="mono">${p.start.toFixed(3)} s</span></div><div class="ro"><span class="lbl">Length</span><span class="mono">${(p.end-p.start).toFixed(3)} s</span></div><div class="ro"><span class="lbl">Chop note</span><span class="mono">${p.note!=null?NOTES[p.note]:'—'}</span></div><div class="ro"><span class="lbl">Key-lock shift</span><span class="mono" style="color:var(--mg)">${S.keyLock?(p.lock>0?'+':'')+p.lock+' st':'off'}</span></div></div>
@@ -784,10 +790,10 @@ function renderPadInfo(){const i=S.selPad,p=S.pads[i];const el=$('#padInfo');if(
  $('#pGain').oninput=e=>{p.gain=+e.target.value;};$('#pOne').onclick=()=>{p.oneShot=true;renderPadInfo();};$('#pNote').onclick=()=>{p.oneShot=false;renderPadInfo();};
  $('#pFx').onclick=()=>{S.fx.target='pad';showSub('fx');};$('#pPer').onchange=e=>{S.perChop=e.target.checked;applyKeyLock();renderPads();};}
 let nrTimer=null;
-function hitPad(gi,fromSeq){S.selPad=gi;playPad(gi);recordHit(gi);$$('.pad.sel').forEach(x=>x.classList.remove('sel'));$$(`.pad[data-i="${gi}"]`).forEach(x=>x.classList.add('sel'));renderPadInfo();
+function hitPad(gi,fromSeq){S.selPad=gi;playPad(gi,0,undefined,undefined,true);recordHit(gi);$$('.pad.sel').forEach(x=>x.classList.remove('sel'));$$(`.pad[data-i="${gi}"]`).forEach(x=>x.classList.add('sel'));renderPadInfo();
  if(fromSeq&&S.nr){clearInterval(nrTimer);nrTimer=setInterval(()=>{playPad(gi,0);recordHit(gi);},60/S.tempo/4*1000);}}
 function releasePad(gi){clearInterval(nrTimer);nrTimer=null;const p=S.pads[gi];if(p&&!p.oneShot)stopVoice(gi);}
-for(const id of ['#padsEdit','#padsSeq']){const h=$(id);h.addEventListener('pointerdown',e=>{const b=e.target.closest('.pad');if(!b)return;e.preventDefault();hitPad(+b.dataset.i,id==='#padsSeq');});h.addEventListener('pointerup',e=>{const b=e.target.closest('.pad');if(b)releasePad(+b.dataset.i);else{clearInterval(nrTimer);}});h.addEventListener('pointerleave',()=>{clearInterval(nrTimer);});}
+for(const id of ['#padsEdit','#padsSeq']){const h=$(id);h.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-ms]');if(t){e.preventDefault();e.stopPropagation();const i=+t.dataset.i,k=t.dataset.ms==='m'?'padMute':'padSolo';S[k]=S[k]||[];S[k][i]=!S[k][i];renderPads();return;}const b=e.target.closest('.pad');if(!b)return;e.preventDefault();hitPad(+b.dataset.i,id==='#padsSeq');});h.addEventListener('pointerup',e=>{if(e.target.closest('[data-ms]'))return;const b=e.target.closest('.pad');if(b)releasePad(+b.dataset.i);else{clearInterval(nrTimer);}});h.addEventListener('pointerleave',()=>{clearInterval(nrTimer);});}
 for(const id of ['#banksEdit','#banksSeq'])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.bank=+b.dataset.b;renderPads();});
 const KEYMAP={'1':13,'2':14,'3':15,'4':16,'q':9,'w':10,'e':11,'r':12,'a':5,'s':6,'d':7,'f':8,'z':1,'x':2,'c':3,'v':4};const held=new Set();
 document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)&&document.activeElement.type!=='range'&&document.activeElement.type!=='checkbox')return;
@@ -935,7 +941,7 @@ function freshRatch(){return Array.from({length:9},()=>Array(16).fill(1));}
 function loadDrumSlot(saved){if(!saved){S.drums.grid=Array.from({length:9},()=>Array(16).fill(false));S.drums.ratch=freshRatch();return;}
  if(saved.grid){S.drums.grid=saved.grid.map(r=>r.slice());S.drums.ratch=(saved.ratch||freshRatch()).map(r=>r.slice());}
  else {S.drums.grid=saved.map(r=>r.slice());S.drums.ratch=freshRatch();}}
-function drumHits(row,step,t,grid,ratch){const g=grid||S.drums.grid,rc=ratch||S.drums.ratch;if(!g[row]||!g[row][step])return;const n=Math.max(1,(rc[row]&&rc[row][step])||1),sub=sd()/n;for(let k=0;k<n;k++)drumVoice(row,t+k*sub,ctx,drumBus);}
+function drumHits(row,step,t,grid,ratch){if(!drumAudible(row))return;const g=grid||S.drums.grid,rc=ratch||S.drums.ratch;if(!g[row]||!g[row][step])return;const n=Math.max(1,(rc[row]&&rc[row][step])||1),sub=sd()/n;for(let k=0;k<n;k++)drumVoice(row,t+k*sub,ctx,drumBus);}
 function syncChop(){S.chopBank[S.chopSlot]=S.pattern.slice();}
 function slotBtns(host,cur,bank,kind){host.innerHTML=bank.map((pat,i)=>{const grid=pat&&pat.grid?pat.grid:pat;const used=kind==='c'?pat.some(x=>x>=0):grid&&grid.some&&grid.some(r=>r.some(Boolean));return `<button class="pslot ${i===cur?'on':''} ${used?'has':''}" data-i="${i}">P${i+1}</button>`;}).join('');}
 function renderDrumFx(){const sel=S.drumFxSel;$('#fxDrum').innerHTML=DNAMES.map((n,i)=>`<option value="${i}" ${i===sel?'selected':''}>${n}</option>`).join('');
@@ -946,12 +952,12 @@ function renderDrumFx(){const sel=S.drumFxSel;$('#fxDrum').innerHTML=DNAMES.map(
  const st=S.drums.pitch[sel]||0;$('#drumPitch').value=st;$('#drumPitchV').textContent=(st>0?'+':'')+st+' st';}
 function renderDrums(){$('#genres').innerHTML=GEN.map(g=>`<button class="pill ${g[0]===S.drums.genre?'on':''}" data-g="${g[0]}">${g[0]}</button>`).join('');
  const g=GEN.find(x=>x[0]===S.drums.genre);$('#dpats').innerHTML=g[3].map((n,i)=>`<button class="btn ${i===S.drums.pat?'on':''}" data-p="${i}" style="text-align:left">${n}</button>`).join('');
- $('#dgrid').innerHTML=`<div class="dgrid"><span></span>${Array.from({length:16},(_,i)=>`<span class="mono small mut" style="text-align:center">${i+1}</span>`).join('')}</div>`+S.drums.grid.map((row,r)=>`<div class="dgrid"><button type="button" data-fxrow="${r}" class="small" style="font-weight:600;display:flex;gap:6px;align-items:center;height:36px;border-radius:6px;border:1px solid ${r===S.drumFxSel?'var(--cy)':'var(--ln)'};background:transparent;text-align:left"><span style="width:8px;height:8px;border-radius:4px;background:${DCOL[r]}"></span>${DNAMES[r]}</button>${row.map((on,i)=>{const n=(S.drums.ratch[r]&&S.drums.ratch[r][i])||1;return `<button data-r="${r}" data-c="${i}" class="${i%4===0?'q':''}" style="${on?`background:${DCOL[r]};border-color:${DCOL[r]};color:#0E0F12;font:700 11px Inter,sans-serif`:''}">${on&&n>1?n:''}</button>`;}).join('')}</div>`).join('');
+ $('#dgrid').innerHTML=`<div class="dgrid"><span></span>${Array.from({length:16},(_,i)=>`<span class="mono small mut" style="text-align:center">${i+1}</span>`).join('')}</div>`+S.drums.grid.map((row,r)=>`<div class="dgrid${drumAudible(r)?'':' muted'}"><div class="dlab"><button type="button" data-fxrow="${r}" class="small" style="font-weight:600;display:flex;gap:6px;align-items:center;height:36px;border-radius:6px;border:1px solid ${r===S.drumFxSel?'var(--cy)':'var(--ln)'};background:transparent;text-align:left"><span style="width:8px;height:8px;border-radius:4px;background:${DCOL[r]}"></span>${DNAMES[r]}</button><button type="button" class="dms m${(S.drumMute||[])[r]?' on':''}" data-dms="m" data-row="${r}" aria-label="Mute ${DNAMES[r]}" aria-pressed="${!!(S.drumMute||[])[r]}">M</button><button type="button" class="dms s${(S.drumSolo||[])[r]?' on':''}" data-dms="s" data-row="${r}" aria-label="Solo ${DNAMES[r]}" aria-pressed="${!!(S.drumSolo||[])[r]}">S</button></div>${row.map((on,i)=>{const n=(S.drums.ratch[r]&&S.drums.ratch[r][i])||1;return `<button data-r="${r}" data-c="${i}" class="${i%4===0?'q':''}" style="${on?`background:${DCOL[r]};border-color:${DCOL[r]};color:#0E0F12;font:700 11px Inter,sans-serif`:''}">${on&&n>1?n:''}</button>`;}).join('')}</div>`).join('');
  slotBtns($('#drumSlots'),S.drumSlot,S.drumBank,'d');
  $('#followBtn').classList.toggle('on',S.drums.follow);renderDrumFx();}
 $('#genres').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.drums.genre=b.dataset.g;S.drums.pat=0;loadDrumPat();renderDrums();if(!S.drums.follow){S.tempo=drumTempo();$('#tempo').value=S.tempo.toFixed(2);}});
 $('#dpats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.drums.pat=+b.dataset.p;loadDrumPat();renderDrums();});
-$('#dgrid').addEventListener('click',e=>{const fx=e.target.closest('[data-fxrow]');if(fx){S.drumFxSel=+fx.dataset.fxrow;renderDrums();return;}const b=e.target.closest('button');if(!b||b.dataset.c==null)return;const r=+b.dataset.r,c=+b.dataset.c;
+$('#dgrid').addEventListener('click',e=>{const ms=e.target.closest('[data-dms]');if(ms){const r=+ms.dataset.row,k=ms.dataset.dms==='m'?'drumMute':'drumSolo';S[k]=S[k]||[];S[k][r]=!S[k][r];renderDrums();return;}const fx=e.target.closest('[data-fxrow]');if(fx){S.drumFxSel=+fx.dataset.fxrow;renderDrums();return;}const b=e.target.closest('button');if(!b||b.dataset.c==null)return;const r=+b.dataset.r,c=+b.dataset.c;
  if(e.shiftKey&&S.drums.grid[r][c]){const n=S.drums.ratch[r][c];S.drums.ratch[r][c]=n>=4?1:n*2;syncDrum();renderDrums();drumHits(r,c,ac().currentTime);return;}
  S.drums.grid[r][c]=!S.drums.grid[r][c];if(!S.drums.grid[r][c])S.drums.ratch[r][c]=1;syncDrum();renderDrums();if(S.drums.grid[r][c])drumVoice(r,ac().currentTime,ctx,drumBus);});
 $('#drumSlots').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;syncDrum();S.drumSlot=+b.dataset.i;loadDrumSlot(S.drumBank[S.drumSlot]);if(!S.drumBank[S.drumSlot])syncDrum();renderDrums();});

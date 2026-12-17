@@ -8,6 +8,7 @@ A sample finder, analyzer, chopper and sequencer built around the **Akai MPC Liv
 - **Chop:** BPM + key detection that re-runs after every edit, chop by time / 16 / 32 / transients / manual, 8 banks × 16 pads
 - **Key lock:** retunes every chop to your song key
 - **Stems:** drum solo, drum removal, melodic, bass, plus **Kit to pads** (builds a drum kit on Bank H)
+- **Mute / Solo:** M and S on every chop pad (Chop page) and every drum row (Drum machine). Solo wins over mute; tapping a muted pad still plays it so you can audition
 - **Rearrange:** chop sequencer with randomize and resample-as-new-loop
 - **Chop presets · sampling recipes:** one-tap chop setups for common flips
 - **Sample process:** chipmunk / pitch + speed, texture, select / scrub / play selection, extract selection to a pad, delete outside
@@ -31,7 +32,7 @@ Grab the latest build from **[Releases](../../releases)**:
 
 | Platform | File |
 |---|---|
-| Android | `ChopLab-2.0.apk` (Android 6+, targets Android 14) |
+| Android | `ChopLab-2.1.apk` (Android 6+, targets Android 14) |
 | Akai MPC (standalone + MPC desktop software) | `ChopLab-MPC-Plugin-2.0.zip` |
 | CLAP (Bitwig, Reaper, FL Studio…, Linux / Windows / Apple silicon) | `ChopLab-CLAP-2.0.zip` |
 | Windows app | `ChopLab-Setup-x.y.z.exe` (system-audio capture included) |
