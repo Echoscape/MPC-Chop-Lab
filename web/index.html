@@ -105,6 +105,7 @@ h2,h3{margin:0;font:600 16px 'Space Grotesk',sans-serif}h3{font-size:15px}
 .pad.sel{box-shadow:0 0 0 2px #fff}.pad.hit{filter:brightness(1.6)}
 .pad{position:relative}.pad .ms{position:absolute;top:5px;right:5px;display:flex;gap:3px}.pad .ms span,.dms{font:700 10px 'JetBrains Mono',monospace;min-width:20px;height:20px;line-height:18px;text-align:center;border-radius:5px;border:1px solid rgba(255,255,255,.28);background:rgba(14,15,18,.55);color:#E9E9EE;cursor:pointer}
 .pad .ms span.m.on,.dgrid .dms.m.on{background:#0E0F12;border:2px solid #FF4D6D;color:#FF4D6D}.pad .ms span.s.on,.dgrid .dms.s.on{background:#0E0F12;border:2px solid #FFD23F;color:#FFD23F}.pad.muted{filter:saturate(.2) brightness(.55)}
+.grpms{display:flex;gap:10px;align-items:center}.grpms .g{display:flex;gap:4px;align-items:center;padding:4px 6px 4px 10px;border:1px solid var(--ln);border-radius:9px}.grpms .g.off{opacity:.55}.grpms .g b{font:700 11px 'JetBrains Mono',monospace;letter-spacing:.06em;margin-right:4px}.grpms button{font:700 12px 'JetBrains Mono',monospace;min-width:34px;height:32px;border-radius:7px;border:1px solid var(--ln);background:#1C1D22;color:#E9E9EE;padding:0}.grpms button.m.on{background:#0E0F12;border:2px solid #FF4D6D;color:#FF4D6D}.grpms button.s.on{background:#0E0F12;border:2px solid #FFD23F;color:#FFD23F}
 .dgrid .dlab{display:flex;gap:4px;align-items:center}.dgrid .dlab>button[data-fxrow]{flex:1;min-width:0}.dgrid .dms{flex:0 0 26px;width:26px;height:36px;line-height:32px;padding:0;background:transparent}.dgrid.muted button[data-c]{opacity:.35}
 .banks{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.banks button{min-height:44px;border-radius:8px;border:1px solid var(--ln);background:var(--p2);font:700 14px 'Space Grotesk',sans-serif}.banks button.on{background:var(--cy);border-color:var(--cy);color:#0E0F12}.banks button.has{border-color:#555866}
 .steps{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:4px}.steps button{height:56px;border-radius:6px;border:1px solid transparent;font:700 13px 'JetBrains Mono',monospace;color:#0E0F12;padding:0}.steps button.now{border-color:#fff}
@@ -119,6 +120,7 @@ h2,h3{margin:0;font:600 16px 'Space Grotesk',sans-serif}h3{font-size:15px}
     <div class="ro"><span class="lbl">Detected key</span><span class="mono" id="dKey">—</span></div>
     <button class="btn" id="lockBtn"><span class="sw"><i></i></span>Lock chops to key</button>
     <label class="ro"><span class="lbl">Song key</span><select id="songKey" class="mono" style="background:transparent;border:0;padding:0"></select></label>
+    <div class="grpms" role="group" aria-label="Channel mute and solo"></div>
   </div>
 
   <div id="sub-chop" class="cols">
@@ -271,7 +273,7 @@ h2,h3{margin:0;font:600 16px 'Space Grotesk',sans-serif}h3{font-size:15px}
       <button class="btn on" id="followBtn"><span class="sw"><i></i></span>Follow sample tempo</button>
       <label class="row small">Swing <input type="range" id="swing" min="50" max="75" value="54" style="accent-color:var(--cy);width:110px"><span class="mono" id="swingV">54%</span></label>
       <label class="row small">Drums ⇄ Sample <input type="range" id="mix" min="0" max="100" value="50" style="accent-color:var(--mg);width:120px"></label>
-      <button class="cta" id="dPlay">Play</button>
+      <div class="grpms" role="group" aria-label="Channel mute and solo"></div><button class="cta" id="dPlay">Play</button>
     </div>
     <div class="panel" style="overflow-x:auto"><div id="dgrid" class="stack" style="gap:6px"></div></div>
     <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="lbl">Saved patterns</span><div class="row" id="drumSlots" style="gap:6px;flex-wrap:wrap"></div></div>
@@ -306,7 +308,7 @@ h2,h3{margin:0;font:600 16px 'Space Grotesk',sans-serif}h3{font-size:15px}
   <div class="panel row" style="gap:16px;flex-wrap:wrap">
     <label class="stack" style="gap:2px;min-width:180px"><span class="lbl">Chop channel</span><input type="range" id="chopVol" min="0" max="100" value="90" style="accent-color:var(--mg)"><span class="mono small" id="chopVolV">90%</span></label>
     <label class="stack" style="gap:2px;min-width:180px"><span class="lbl">Drum channel</span><input type="range" id="drumVol" min="0" max="100" value="90" style="accent-color:var(--cy)"><span class="mono small" id="drumVolV">90%</span></label>
-    <button class="cta" id="songPlay" style="margin-left:auto">Play song</button>
+    <div class="grpms" style="margin-left:auto" role="group" aria-label="Channel mute and solo"></div><button class="cta" id="songPlay">Play song</button>
   </div>
   <div class="panel stack">
     <div class="row"><h2>Arrangement</h2><span class="mut small">Each bar picks a saved chop pattern and a saved drum pattern. “—” mutes that channel for the bar.</span><span class="mono small mut" id="songLen" style="margin-left:auto"></span></div>
@@ -973,7 +975,11 @@ $('#drumPitch').oninput=e=>{const v=+e.target.value;S.drums.pitch[S.drumFxSel]=v
 $('#drumAud').onclick=()=>drumVoice(S.drumFxSel,ac().currentTime,ctx,drumBus);
 $('#followBtn').onclick=()=>{S.drums.follow=!S.drums.follow;S.tempo=drumTempo();$('#tempo').value=S.tempo.toFixed(2);renderDrums();};
 $('#swing').oninput=e=>{S.drums.swing=e.target.value/100;$('#swingV').textContent=e.target.value+'%';};
-function setMix(){if(!ctx)return;const m=S.drums.mix;drumBus.gain.value=Math.min(1,2*m)*S.drumVol;sampleBus.gain.value=Math.min(1,2*(1-m))*S.chopVol;}
+function grpOn(k){const g=S.grp||(S.grp={m:{},s:{}});if(g.s.chops||g.s.drums)return !!g.s[k];return !g.m[k];}
+function setMix(){if(!ctx)return;const m=S.drums.mix,t=ctx.currentTime;drumBus.gain.setTargetAtTime(Math.min(1,2*m)*S.drumVol*(grpOn('drums')?1:0),t,.008);sampleBus.gain.setTargetAtTime(Math.min(1,2*(1-m))*S.chopVol*(grpOn('chops')?1:0),t,.008);}
+function renderGrp(){const g=S.grp||(S.grp={m:{},s:{}});const cell=(k,nm)=>`<span class="g${grpOn(k)?'':' off'}"><b>${nm}</b><button type="button" class="m${g.m[k]?' on':''}" data-grp="${k}" data-gms="m" aria-pressed="${!!g.m[k]}" aria-label="Mute all ${nm.toLowerCase()}">M</button><button type="button" class="s${g.s[k]?' on':''}" data-grp="${k}" data-gms="s" aria-pressed="${!!g.s[k]}" aria-label="Solo all ${nm.toLowerCase()}">S</button></span>`;
+ $$('.grpms').forEach(el=>el.innerHTML=cell('chops','CHOPS')+cell('drums','DRUMS'));}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-gms]');if(!b)return;const g=S.grp||(S.grp={m:{},s:{}}),k=b.dataset.grp,w=b.dataset.gms;g[w][k]=!g[w][k];renderGrp();setMix();});
 $('#mix').oninput=e=>{S.drums.mix=e.target.value/100;setMix();};
 $('#against').onchange=e=>{S.drums.against=e.target.value;
  // If transport is already running as drums, restart so the against source is correct and non-overlapping
@@ -1136,7 +1142,7 @@ function renderAll(){const c=S.cur;$('#fname').textContent=c?c.name:'No sample l
  renderPads();renderSteps();renderPoly();if(curTab==='edit'&&!$('#sub-fx').classList.contains('hidden'))renderFX();else drawMain();if(curTab==='drums')renderDrums();if(curTab==='sequencer')renderSeq();if(curTab==='export')renderTree();}
 $('#polyRow').addEventListener('click',e=>{const b=e.target.closest('[data-poly]');if(!b)return;S.poly=+b.dataset.poly;renderPoly();});
 window.addEventListener('resize',()=>{drawMain();if(!$('#sub-fx').classList.contains('hidden'))drawFxBefore();});
-loadDrumPat();renderLib();showTab(location.hash.slice(1)||'find');
+renderGrp();loadDrumPat();renderLib();showTab(location.hash.slice(1)||'find');
 }
 </script>
 </body>
