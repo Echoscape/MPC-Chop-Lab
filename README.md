@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/logo-banner.png" alt="ECHOSCAPE Chop Lab" width="100%"></p>
+
 # ECHOSCAPE MPC Chop Lab
 
 > Sample chopper and sequencer
@@ -38,6 +40,15 @@ Grab the latest build from **[Releases](../../releases)**:
 | CLAP (Bitwig, Reaper, FL Studio…, Linux / Windows / Apple silicon) | `ChopLab-CLAP-2.0.zip` |
 | Windows app | `ChopLab-Setup-x.y.z.exe` (system-audio capture included) |
 | Any browser | `web/index.html` (open in Chrome or Edge) |
+
+
+## Screenshots
+
+| Find | Chop |
+|---|---|
+| ![Find: import, record and browse samples](docs/images/find.png) | ![Chop: 16 chops across the pads, with mute and solo](docs/images/chop.png) |
+| **Drum Machine** | **Song** |
+| ![Drum machine with genre kits and row mute / solo](docs/images/drums.png) | ![Song arrangement and audition pads](docs/images/sequencer.png) |
 
 ## Chop Lab plugin (MPC + CLAP)
 
