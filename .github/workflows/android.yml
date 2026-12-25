@@ -1,0 +1,26 @@
+name: Android APK
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'web/index.html', '.github/workflows/android.yml']
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Version
+        id: v
+        run: echo "name=$(grep -o 'versionName="[^"]*"' android/AndroidManifest.xml | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
+      - name: Build APK
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: bash android/build-ci.sh "ChopLab-${{ steps.v.outputs.name }}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChopLab-${{ steps.v.outputs.name }}-apk
+          path: ChopLab-*.apk

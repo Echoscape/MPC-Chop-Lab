@@ -43,6 +43,29 @@ A sample finder, analyzer, chopper and sequencer built around the **Akai MPC Liv
 Each zip has an INSTALL.txt. Not sure which MPC zip you need? Install from the ECHOSCAPE Plugin Store, which works on every model.
 The Windows versions use your DAW's standard parameter controls (no custom screen).
 
+## Handheld mode (Android 2.3): ANBERNIC RG Rotate
+
+On Android handhelds with built-in controls, Chop Lab switches to a square, button-driven layout made for the **ANBERNIC RG Rotate** (720×720 screen, D-pad, A/B/X/Y, L1/R1/L2/R2, Start/Select, no sticks). It works on other handhelds too, and on any device with a controller via the **🎮 Handheld layout** button. **Select + Start** goes back to the touch layout. Touch still works in handheld mode.
+
+Five screens; **L2 / R2** move between them, **Start** plays and stops, and tapping **Select** shows the buttons for the screen you're on.
+
+| Screen | What you do there |
+|---|---|
+| **LOAD** | Import a file, record the mic or line in, make the demo loop, then pick a sample from the library. **X** previews, **A** loads it and jumps to CHOP |
+| **CHOP** | Waveform with the chops, and 16 pads you play from the buttons: the D-pad plays the left diamond (pads 1–4) and the face buttons the right diamond (5–8), in the same positions as on screen. Hold **R1** for pads 9–16. Hold **L1** for: bank A–H (↑↓), chop mode (←→), key lock (A), undo (B), a new flip (X) and record (Y: pads you play write into the 16-step pattern while it plays). **Select + ←→** picks pattern P1–P8 |
+| **DRUM** | The step grid. D-pad moves, **A** toggles a step, **B** plays the row's sound, **X** ratchets ×2 / ×4, **Y** clears the row. **L1 + ←→ / ↑↓** genre and pattern, **L1 + A / B** randomize and clear, **L1 + X** mutes the row, **L1 + Y** places the pattern on the song. **R1 + ←→ / ↑↓** tempo and swing. **Select + ←→** pattern P1–P8 |
+| **SONG** | The 16-bar arrangement (bars 1–8 and 9–16, chops and drums). **A / B** step through P1–P8 and "—", **X** copies the bar before, **Y** clears, **Start** plays the song |
+| **SAVE** | The export options (device, bit depth, WAVs, programs, MIDI, expansion) and **Export .zip** |
+
+- **Face buttons:** positions follow Android's layout (A bottom, B right, X left, Y top). If your handheld uses the Nintendo layout, **L1 + Select** switches it, and the screen labels follow.
+- The RG Rotate has no headphone jack: use its speakers, a USB-C audio adapter, or wired USB-C headphones. Bluetooth headphones add a lot of delay when you play pads.
+- In a browser, add `?hh=1` to the address to try it: arrow keys, Z X A S (A B X Y), Q W (L1 R1), 1 2 (L2 R2), Enter (Start) and Backspace (Select).
+- The handheld code is in `web/handheld.js`; `python3 tools/inject-handheld.py` copies it into `web/index.html`.
+
+### Building the APK
+
+GitHub builds it: every push to `android/` or `web/index.html` runs the **Android APK** workflow, and the APK is attached to the run (Actions tab → the run → Artifacts). The build script is `android/build-ci.sh` (Android SDK build tools, no Gradle). To sign with the release key, add the repository secrets `KEYSTORE_B64`, `KEYSTORE_PASS` and `KEY_ALIAS`; without them the APK is signed with a throwaway test key.
+
 ## Screenshots
 
 | Find | Chop |

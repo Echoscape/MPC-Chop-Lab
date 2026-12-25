@@ -7,7 +7,11 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Build;
 import android.util.Base64;
+import android.view.InputDevice;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -29,6 +33,10 @@ public class MainActivity extends Activity {
     ValueCallback<Uri[]> fileCb;
     PermissionRequest pendingPerm;
     ByteArrayOutputStream saveBuf;
+    // Handheld mode (2.3): while the web app's handheld layout is on, controller keys go to it as Android keycodes
+    volatile boolean handheld = false;
+    boolean sawTriggerKeys = false, sawDpadKeys = false, l2Down = false, r2Down = false;
+    int hatX = 0, hatY = 0;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -91,6 +99,69 @@ public class MainActivity extends Activity {
         if (b != null) web.restoreState(b); else web.loadUrl("https://" + HOST + "/index.html#find");
     }
 
+    static boolean fromController(KeyEvent e) {
+        int s = e.getSource();
+        return (s & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD || (s & InputDevice.SOURCE_DPAD) == InputDevice.SOURCE_DPAD
+            || (s & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;
+    }
+    static boolean isControllerKey(int c) {
+        return (c >= KeyEvent.KEYCODE_DPAD_UP && c <= KeyEvent.KEYCODE_DPAD_RIGHT) || KeyEvent.isGamepadButton(c);
+    }
+    void sendKey(int code, boolean down, boolean repeat) {
+        web.evaluateJavascript("window.__hhKey&&__hhKey(" + code + "," + down + "," + repeat + ")", null);
+    }
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        int c = e.getKeyCode();
+        boolean ctl = isControllerKey(c) || (c == KeyEvent.KEYCODE_BACK && fromController(e));
+        if (handheld && ctl) {
+            if (c == KeyEvent.KEYCODE_BUTTON_L2 || c == KeyEvent.KEYCODE_BUTTON_R2) sawTriggerKeys = true;
+            if (c >= KeyEvent.KEYCODE_DPAD_UP && c <= KeyEvent.KEYCODE_DPAD_RIGHT) sawDpadKeys = true;
+            if (e.getAction() == KeyEvent.ACTION_DOWN) sendKey(c, true, e.getRepeatCount() > 0);
+            else if (e.getAction() == KeyEvent.ACTION_UP) sendKey(c, false, false);
+            return true;
+        }
+        return super.dispatchKeyEvent(e);
+    }
+    // Some controllers report L2/R2 as analog triggers and the D-pad as a hat: turn those into the same keys
+    @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
+        if (handheld && (e.getSource() & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK && e.getAction() == MotionEvent.ACTION_MOVE) {
+            if (!sawTriggerKeys) {
+                float l = Math.max(e.getAxisValue(MotionEvent.AXIS_LTRIGGER), e.getAxisValue(MotionEvent.AXIS_BRAKE));
+                float r = Math.max(e.getAxisValue(MotionEvent.AXIS_RTRIGGER), e.getAxisValue(MotionEvent.AXIS_GAS));
+                if (!l2Down && l > 0.5f) { l2Down = true; sendKey(KeyEvent.KEYCODE_BUTTON_L2, true, false); }
+                else if (l2Down && l < 0.3f) { l2Down = false; sendKey(KeyEvent.KEYCODE_BUTTON_L2, false, false); }
+                if (!r2Down && r > 0.5f) { r2Down = true; sendKey(KeyEvent.KEYCODE_BUTTON_R2, true, false); }
+                else if (r2Down && r < 0.3f) { r2Down = false; sendKey(KeyEvent.KEYCODE_BUTTON_R2, false, false); }
+            }
+            if (!sawDpadKeys) {
+                int x = Math.round(e.getAxisValue(MotionEvent.AXIS_HAT_X)), y = Math.round(e.getAxisValue(MotionEvent.AXIS_HAT_Y));
+                if (x != hatX) {
+                    if (hatX != 0) sendKey(hatX < 0 ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT, false, false);
+                    if (x != 0) sendKey(x < 0 ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT, true, false);
+                    hatX = x;
+                }
+                if (y != hatY) {
+                    if (hatY != 0) sendKey(hatY < 0 ? KeyEvent.KEYCODE_DPAD_UP : KeyEvent.KEYCODE_DPAD_DOWN, false, false);
+                    if (y != 0) sendKey(y < 0 ? KeyEvent.KEYCODE_DPAD_UP : KeyEvent.KEYCODE_DPAD_DOWN, true, false);
+                    hatY = y;
+                }
+            }
+            return true;
+        }
+        return super.dispatchGenericMotionEvent(e);
+    }
+    // A built-in controller (handhelds like the ANBERNIC RG Rotate), not a Bluetooth pad that comes and goes
+    boolean builtInController() {
+        String m = (Build.MANUFACTURER + " " + Build.MODEL + " " + Build.DEVICE).toLowerCase();
+        if (m.contains("anbernic") || m.contains("rotate") || m.contains("retroid")) return true;
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice d = InputDevice.getDevice(id);
+            if (d == null || d.isVirtual()) continue;
+            if ((d.getSources() & InputDevice.SOURCE_GAMEPAD) != InputDevice.SOURCE_GAMEPAD) continue;
+            if (Build.VERSION.SDK_INT < 29 || !d.isExternal()) return true;
+        }
+        return false;
+    }
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
 
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
@@ -132,6 +203,8 @@ public class MainActivity extends Activity {
 
     class Bridge {
         String name, mime;
+        @JavascriptInterface public boolean hasGamepad() { return builtInController(); }
+        @JavascriptInterface public void setHandheld(boolean on) { handheld = on; }
         @JavascriptInterface public boolean begin(String n, String m) { name = n; mime = m; saveBuf = new ByteArrayOutputStream(); return true; }
         @JavascriptInterface public void chunk(String b64) { if (saveBuf != null) { byte[] d = Base64.decode(b64, Base64.DEFAULT); saveBuf.write(d, 0, d.length); } }
         @JavascriptInterface public void end() {
