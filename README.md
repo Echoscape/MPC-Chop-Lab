@@ -31,16 +31,17 @@ A sample finder, analyzer, chopper and sequencer built around the **Akai MPC Liv
 
 ## Download
 
-Grab the latest build from **[Releases](../../releases)**:
+### Chop Lab 2.0.0: one zip per platform
 
-| Platform | File |
+| File | For |
 |---|---|
-| Android | `ChopLab-2.2.apk` (Android 6+, targets Android 14) |
-| Akai MPC (standalone + MPC desktop software) | `ChopLab-MPC-Plugin-2.0.zip` |
-| CLAP (Bitwig, Reaper, FL Studio…, Linux / Windows / Apple silicon) | `ChopLab-CLAP-2.0.zip` |
-| Windows app | `ChopLab-Setup-x.y.z.exe` (system-audio capture included) |
-| Any browser | `web/index.html` (open in Chrome or Edge) |
+| [Chop-Lab-2.0.0-MPC-Gen1.zip](releases/Chop-Lab-2.0.0-MPC-Gen1.zip) | MPC standalone, 32-bit models (Live, Live II, One, X, Key 61, Force) |
+| [Chop-Lab-2.0.0-MPC-Gen2.zip](releases/Chop-Lab-2.0.0-MPC-Gen2.zip) | MPC standalone, 64-bit models (Live 3, One gen2 and newer) |
+| [Chop-Lab-2.0.0-Windows-VST3.zip](releases/Chop-Lab-2.0.0-Windows-VST3.zip) | Windows 64-bit DAWs, VST3 |
+| [Chop-Lab-2.0.0-Windows-CLAP.zip](releases/Chop-Lab-2.0.0-Windows-CLAP.zip) | Windows 64-bit DAWs, CLAP |
 
+Each zip has an INSTALL.txt. Not sure which MPC zip you need? Install from the ECHOSCAPE Plugin Store, which works on every model.
+The Windows versions use your DAW's standard parameter controls (no custom screen).
 
 ## Screenshots
 
