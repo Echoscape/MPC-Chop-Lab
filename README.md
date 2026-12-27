@@ -90,6 +90,14 @@ GitHub builds it: every push to `android/` or `web/index.html` runs the **Androi
 
 F11 leaves or re-enters full screen. Pads give a short rumble; touch works everywhere as normal.
 
+## Loop sources (2.6): Looperman and Freesound
+
+- **Loop browser (Windows and Legion Go S apps).** *Browse Looperman* or *Browse Freesound* on the Find page opens the site in Chop Lab's own browser window, with its own sign-in that stays signed in. Download as you normally would: each loop (or every loop in a zip pack) goes straight into the library, analysed for BPM and key. Files are also kept in Music › Chop Lab › Loops.
+- **Freesound search (every version).** Search Freesound by words and BPM range right on the Find page, preview, and add a sound's preview (MP3) to the library. It needs a free API key from [freesound.org/apiv2/apply](https://freesound.org/apiv2/apply); for the original file, open the sound's page and download it.
+- **Credits.** Each loop keeps its title, maker, page link and licence (© in the library). The Export page shows the credit with a Copy button, and the export .zip includes CREDITS.txt with what the licence asks of you (Looperman: say in your upload descriptions that the track uses content from looperman.com; CC BY: credit the maker; CC BY-NC: no commercial use).
+
+Chop Lab doesn't scrape or bulk-download either site: you browse and download yourself, and Freesound is used through its official API.
+
 ## Screenshots
 
 | Find | Chop |

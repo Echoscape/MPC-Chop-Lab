@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Chop Lab · Loop browser</title>
+<style>
+:root{color-scheme:dark;--bg:#0E0F12;--p2:#1F2027;--ln:#2A2C35;--ink:#E9E9EE;--mut:#9AA0AD;--mg:#FF4FB0;--cy:#4FD6FF;--gr:#7BE495;--rd:#FF5A5A}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#0A0B0D;border-bottom:1px solid var(--ln);flex-wrap:wrap}
+button{font:inherit;color:inherit;background:var(--p2);border:1px solid var(--ln);border-radius:10px;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer}
+button.site.on{background:var(--mg);color:#0E0F12;border-color:var(--mg)}button.done{background:var(--cy);color:#0E0F12;border:0;font-weight:600}
+.brand{font:700 15px system-ui;letter-spacing:.08em;margin-right:6px}.brand span{color:var(--cy);font-size:11px;letter-spacing:.2em;margin-left:4px}
+#where{flex:1;min-width:120px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px;background:#0A0B0D}
+#status div{margin:6px 0;padding:6px 10px;border-radius:8px;background:var(--p2);font-size:13px}#status .added{border-left:3px solid var(--gr)}#status .failed,#status .skipped{border-left:3px solid var(--rd)}
+#tip{padding:6px 12px;font-size:12px;color:var(--mut);background:#0A0B0D;border-bottom:1px solid var(--ln)}
+webview{flex:1;width:100%}
+body.hh button{min-height:54px;min-width:54px;font-size:15px}
+</style>
+</head>
+<body>
+<div class="bar">
+  <span class="brand">CHOP LAB<span>LOOPS</span></span>
+  <button id="back" aria-label="Back">◀</button><button id="fwd" aria-label="Forward">▶</button><button id="reload" aria-label="Reload">↻</button>
+  <button class="site" data-u="https://www.looperman.com/loops">Looperman</button>
+  <button class="site" data-u="https://freesound.org/search/?q=loop">Freesound</button>
+  <span id="where"></span>
+  <button class="done" id="done">Done · back to Chop Lab</button>
+</div>
+<div id="tip">Sign in and download as usual. Each loop you download goes straight into your Chop Lab library, with who made it and the page link kept for credits.</div>
+<div id="status"></div>
+<webview id="wv" partition="persist:loops" allowpopups></webview>
+<script>
+const q = new URLSearchParams(location.search), wv = document.getElementById('wv'), $ = id => document.getElementById(id);
+if (q.get('handheld') === '1') document.body.classList.add('hh');
+const start = q.get('url') || 'https://www.looperman.com/loops';
+wv.src = /^https:\/\//.test(start) ? start : 'https://www.looperman.com/loops';
+const mark = () => { let u = ''; try { u = wv.getURL(); } catch (e) {} $('where').textContent = u.replace(/^https:\/\/(www\.)?/, '');
+  document.querySelectorAll('.site').forEach(b => b.classList.toggle('on', u.includes(new URL(b.dataset.u).hostname.replace(/^www\./, '')))); };
+wv.addEventListener('did-navigate', mark); wv.addEventListener('did-navigate-in-page', mark); wv.addEventListener('dom-ready', mark);
+$('back').onclick = () => wv.canGoBack() && wv.goBack(); $('fwd').onclick = () => wv.canGoForward() && wv.goForward(); $('reload').onclick = () => wv.reload();
+document.querySelectorAll('.site').forEach(b => b.onclick = () => wv.loadURL(b.dataset.u));
+$('done').onclick = () => window.loopBrowser.close();
+window.loopBrowser.onNav(u => { if (/^https:\/\//.test(u)) wv.loadURL(u); });
+const rows = {};
+window.loopBrowser.onStatus(s => {
+  let d = rows[s.name]; if (!d) { d = rows[s.name] = document.createElement('div'); $('status').prepend(d); }
+  d.className = s.state;
+  d.textContent = s.state === 'downloading' ? `⬇ ${s.name}${s.pct != null ? ' · ' + s.pct + '%' : ''}`
+    : s.state === 'added' ? `✓ ${s.name} → Chop Lab library${s.count > 1 ? ' (' + s.count + ' loops)' : ''}`
+    : s.state === 'skipped' ? `${s.name}: ${s.why}` : `✕ ${s.name} didn't download`;
+  while ($('status').children.length > 6) $('status').lastChild.remove();
+});
+</script>
+</body>
+</html>
