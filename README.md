@@ -66,6 +66,30 @@ Five screens; **L2 / R2** move between them, **Start** plays and stops, and tapp
 
 GitHub builds it: every push to `android/` or `web/index.html` runs the **Android APK** workflow, and the APK is attached to the run (Actions tab → the run → Artifacts). The build script is `android/build-ci.sh` (Android SDK build tools, no Gradle). To sign with the release key, add the repository secrets `KEYSTORE_B64`, `KEYSTORE_PASS` and `KEY_ALIAS`; without them the APK is signed with a throwaway test key.
 
+## Handheld mode (Windows 2.5): Lenovo Legion Go S
+
+**Chop Lab Handheld** is a Windows build for the Legion Go S that opens full screen in touch + controller mode: the full Chop Lab layout with touch-sized controls, and the built-in controller playing the pads. Each pad shows the button that plays it. Build it with `desktop/build_handheld.sh` (makes `ChopLab-Handheld-LegionGoS-Setup-<version>.exe`). The mode is in the web app too: the controller button in the top bar, `?handheld=1`, or it switches on when a controller connects on a wide screen. It steps aside while the compact RG Rotate mode is on. Source: `web/handheld-go.js`, copied into `web/index.html` by `tools/inject-handheld.py`.
+
+| Pad mode (default) | |
+|---|---|
+| A B X Y LB RB LT RT | play 8 pads; the triggers play softer or harder with how far you pull |
+| D-pad left / right | previous / next bank (A–H) |
+| D-pad up / down | pads 9–16 / pads 1–8 |
+| Menu ☰ | play / stop |
+| L3 / R3 | next page / record arm |
+| Sticks | scroll |
+| View ⧉ | switch to menu mode |
+
+| Menu mode | |
+|---|---|
+| D-pad / left stick | move between controls (cyan ring) |
+| A / B | press / back to pad mode |
+| LB / RB | previous / next page |
+| LT / RT | change the selected value, list or slider |
+| Right stick | scroll |
+
+F11 leaves or re-enters full screen. Pads give a short rumble; touch works everywhere as normal.
+
 ## Screenshots
 
 | Find | Chop |
