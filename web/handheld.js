@@ -182,6 +182,8 @@ function keyDrum(code,dir,repeat){
   if(r1()){
     if(dir==='l'||dir==='r'){S.drums.follow=false;setTempo(S.tempo+(dir==='r'?1:-1));renderDrums();}
     if(dir==='u'||dir==='d'){S.drums.swing=clamp(S.drums.swing+(dir==='u'?.01:-.01),.5,.75);$('#swing').value=Math.round(S.drums.swing*100);$('#swingV').textContent=Math.round(S.drums.swing*100)+'%';}
+    if(!repeat&&code===K.A)pickDrums(H.dr);
+    if(!repeat&&code===K.B){S.drums.snd[H.dr]=wrap(S.drums.snd[H.dr]+1,3+S.drums.own[H.dr].length);if(S.drums.own[H.dr].length)saveOwn(H.dr);renderDrums();drumVoice(H.dr,ac().currentTime,ctx,drumBus);}
     return;}
   if(dir==='u')H.dr=wrap(H.dr-1,g.length);else if(dir==='d')H.dr=wrap(H.dr+1,g.length);
   else if(dir==='l')H.dc=wrap(H.dc-1,16);else if(dir==='r')H.dc=wrap(H.dc+1,16);
@@ -231,7 +233,7 @@ const HINT={
 const HELP={
  all:[['L2 / R2','previous / next screen'],['Start','play / stop'],['Select','this help'],['Select + Start','touch layout']],
  chop:[['D-pad, face','play pads 1–8 (positions match the screen)'],['hold R1','pads 9–16'],['L1 + ↑ ↓','bank A–H'],['L1 + ← →','chop mode'],['L1 + A','key lock'],['L1 + B','undo'],['L1 + X','flip the pattern'],['L1 + Y','record pads into the pattern'],['Select + ← →','pattern P1–P8']],
- drum:[['D-pad','move'],['A','step on / off'],['B','hear the row'],['X','ratchet ×1 ×2 ×4'],['Y','clear the row'],['L1 + ← → / ↑ ↓','genre / pattern'],['L1 + A / B','randomize / clear'],['L1 + X / Y','mute row / place on song'],['R1 + ← → / ↑ ↓','tempo / swing'],['Select + ← →','pattern P1–P8']],
+ drum:[['D-pad','move'],['A','step on / off'],['B','hear the row'],['X','ratchet ×1 ×2 ×4'],['Y','clear the row'],['L1 + ← → / ↑ ↓','genre / pattern'],['L1 + A / B','randomize / clear'],['L1 + X / Y','mute row / place on song'],['R1 + ← → / ↑ ↓','tempo / swing'],['R1 + A','import your own sound for the row'],['R1 + B','next sound for the row'],['Select + ← →','pattern P1–P8']],
  song:[['D-pad','move (bars 1–8, 9–16)'],['A / B','next / previous pattern'],['X','copy the bar before'],['Y','clear'],['Start','play the song']],
  load:[['↑ ↓','pick'],['A','import, record, demo, or load'],['X','preview a sample'],['B','back to CHOP']],
  save:[['↑ ↓','pick'],['A','toggle or export'],['← →','change a choice']]};
@@ -267,7 +269,7 @@ function draw(){if(!H.on)return;const s=screen();
   }
   else if(s==='drum'){
     const ns=nowStep(),play=T.playing&&(T.kind==='drums'||T.kind==='master'),g=GEN.find(x=>x[0]===S.drums.genre);
-    let h=`<div class="hhInfo"><span class="nm">${esc(S.drums.genre)} · ${esc(g[3][S.drums.pat]||'')}</span><span>P${S.drumSlot+1}</span><span>SW ${Math.round(S.drums.swing*100)}%</span></div><div class="hhDg">`;
+    let h=`<div class="hhInfo"><span class="nm">${esc(S.drums.genre)} · ${esc(g[3][S.drums.pat]||'')}</span><span style="overflow:hidden;text-overflow:ellipsis;max-width:30vmin">${esc(drumSoundName(H.dr))}</span><span>P${S.drumSlot+1}</span><span>SW ${Math.round(S.drums.swing*100)}%</span></div><div class="hhDg">`;
     S.drums.grid.forEach((row,r)=>{h+=`<span class="lb${drumAudible(r)?'':' m'}" style="color:${r===H.dr?'#fff':''}">${DNAMES[r].replace('Hihat ','HH ').replace('Sub / 808','808')}</span>`;
       row.forEach((on,c)=>{const n=(S.drums.ratch[r]&&S.drums.ratch[r][c])||1;h+=`<span class="c${c%4===0?' q':''}${play&&ns%16===c?' now':''}${r===H.dr&&c===H.dc?' cur':''}" style="${on?'background:'+DCOL[r]:''}">${on&&n>1?n:''}</span>`;});});
     M.innerHTML=h+'</div>';

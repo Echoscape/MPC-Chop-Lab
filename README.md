@@ -14,11 +14,11 @@ A sample finder, analyzer, chopper and sequencer built around the **Akai MPC Liv
 - **Channel Mute / Solo:** CHOPS and DRUMS M/S buttons on the Chop, Drum machine and Sequencer pages mute or solo every chop sound (pads and the looped sample) or every drum sound at once. They're shared, so a mute set on one page shows on the others
 - **Rearrange:** chop sequencer with randomize and resample-as-new-loop
 - **Chop presets · sampling recipes:** one-tap chop setups for common flips
-- **Sample process:** chipmunk / pitch + speed, texture, select / scrub / play selection, extract selection to a pad, delete outside
-- **Granular** (grain size, density, spray, pitch; preview and print) and **Spectral** FX (preview and print)
+- **Pitch & speed:** chipmunk, tape slow, halftime, octaves, custom pitch; select / scrub / play selection, extract selection to a pad, delete outside
 - **Kit:** kit presets (Stock, 808, Tight, Dusty), per-sound choice, pitch and level, plus two insert FX per drum (drive, crush, filter, delay, reverb, chorus)
 - **Arrangement** grid for song mode
-- **FX:** stutter, glitch, bitcrush, reverse, saturation/distortion, delay, reverb
+- **FX tab:** every effect in one place, on the selected pad, a whole bank, the selection or the whole sample, with preview, print and undo. **Spectral** (tilt, gate, wash, freeze), **Granular** (grain size, density, spray, pitch), quick reverse / fade / gate, and the chain: stutter, glitch, bitcrush, reverse, saturation/distortion, delay, reverb
+- **Your own drum sounds:** import a sound for any drum row (＋ on the row, or drop a file on it) or a whole kit sorted by file name. They take pitch, level and inserts, export with the drum program, and are kept for next time. Up to 10 seconds each
 - **Drum machine:** 10 genres · **Sequencer + song mode**. Shares tempo with the chop page; “Play against” uses a single phase-locked loop source (no stacking)
 - **Export:** WAV chops, MPC drum programs (.xpm), MIDI sequences, expansion pack (.xpn, experimental)
 
@@ -53,7 +53,7 @@ Five screens; **L2 / R2** move between them, **Start** plays and stops, and tapp
 |---|---|
 | **LOAD** | Import a file, record the mic or line in, make the demo loop, then pick a sample from the library. **X** previews, **A** loads it and jumps to CHOP |
 | **CHOP** | Waveform with the chops, and 16 pads you play from the buttons: the D-pad plays the left diamond (pads 1–4) and the face buttons the right diamond (5–8), in the same positions as on screen. Hold **R1** for pads 9–16. Hold **L1** for: bank A–H (↑↓), chop mode (←→), key lock (A), undo (B), a new flip (X) and record (Y: pads you play write into the 16-step pattern while it plays). **Select + ←→** picks pattern P1–P8 |
-| **DRUM** | The step grid. D-pad moves, **A** toggles a step, **B** plays the row's sound, **X** ratchets ×2 / ×4, **Y** clears the row. **L1 + ←→ / ↑↓** genre and pattern, **L1 + A / B** randomize and clear, **L1 + X** mutes the row, **L1 + Y** places the pattern on the song. **R1 + ←→ / ↑↓** tempo and swing. **Select + ←→** pattern P1–P8 |
+| **DRUM** | The step grid. D-pad moves, **A** toggles a step, **B** plays the row's sound, **X** ratchets ×2 / ×4, **Y** clears the row. **L1 + ←→ / ↑↓** genre and pattern, **L1 + A / B** randomize and clear, **L1 + X** mutes the row, **L1 + Y** places the pattern on the song. **R1 + ←→ / ↑↓** tempo and swing. **R1 + A** imports your own sound for the row, **R1 + B** steps through the row's sounds. **Select + ←→** pattern P1–P8 |
 | **SONG** | The 16-bar arrangement (bars 1–8 and 9–16, chops and drums). **A / B** step through P1–P8 and "—", **X** copies the bar before, **Y** clears, **Start** plays the song |
 | **SAVE** | The export options (device, bit depth, WAVs, programs, MIDI, expansion) and **Export .zip** |
 
@@ -71,8 +71,10 @@ GitHub builds it: every push to `android/` or `web/index.html` runs the **Androi
 | Find | Chop |
 |---|---|
 | ![Find: import, record and browse samples](docs/images/find.png) | ![Chop: 16 chops across the pads, with mute and solo](docs/images/chop.png) |
-| **Drum Machine** | **Song** |
-| ![Drum machine with genre kits and row mute / solo](docs/images/drums.png) | ![Song arrangement and audition pads](docs/images/sequencer.png) |
+| **FX** | **Drum Machine** |
+| ![FX: spectral, granular, quick FX and the effect chain](docs/images/fx.png) | ![Drum machine with imported sounds, genre kits and row mute / solo](docs/images/drums.png) |
+| **Song** | |
+| ![Song arrangement and audition pads](docs/images/sequencer.png) | |
 
 ## Chop Lab plugin (MPC + CLAP)
 
