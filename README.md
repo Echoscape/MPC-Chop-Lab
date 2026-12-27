@@ -68,7 +68,7 @@ GitHub builds it: every push to `android/` or `web/index.html` runs the **Androi
 
 ## Handheld mode (Windows 2.5): Lenovo Legion Go S
 
-**Chop Lab Handheld** is a Windows build for the Legion Go S that opens full screen in touch + controller mode: the full Chop Lab layout with touch-sized controls, and the built-in controller playing the pads. Each pad shows the button that plays it. Build it with `desktop/build_handheld.sh` (makes `ChopLab-Handheld-LegionGoS-Setup-<version>.exe`). The mode is in the web app too: the controller button in the top bar, `?handheld=1`, or it switches on when a controller connects on a wide screen. It steps aside while the compact RG Rotate mode is on. Source: `web/handheld-go.js`, copied into `web/index.html` by `tools/inject-handheld.py`.
+**Chop Lab Handheld** is a Windows build for the Legion Go S that opens full screen in touch + controller mode: the full Chop Lab layout with touch-sized controls, and the built-in controller playing the pads. Each pad shows the button that plays it. **Download:** [Chop-Lab-Handheld-2.5.0-Windows-LegionGoS.zip](releases/Chop-Lab-Handheld-2.5.0-Windows-LegionGoS.zip) (unzip and run the installer; Windows may show "Windows protected your PC": choose More info → Run anyway). Build it with `desktop/build_handheld.sh` (makes `ChopLab-Handheld-LegionGoS-Setup-<version>.exe`). The mode is in the web app too: the controller button in the top bar, `?handheld=1`, or it switches on when a controller connects on a wide screen. It steps aside while the compact RG Rotate mode is on. Source: `web/handheld-go.js`, copied into `web/index.html` by `tools/inject-handheld.py`.
 
 | Pad mode (default) | |
 |---|---|
