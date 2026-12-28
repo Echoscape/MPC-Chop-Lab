@@ -98,6 +98,11 @@ F11 leaves or re-enters full screen. Pads give a short rumble; touch works every
 
 Chop Lab doesn't scrape or bulk-download either site: you browse and download yourself, and Freesound is used through its official API.
 
+## Chop editing and recipes (2.7)
+
+- **Edit a chop's start.** Select a pad: its start time is now editable. Type seconds (`12.345`) or minutes:seconds (`0:12.345`), or nudge it with **−1s / +1s** and the fine **‹ ›** buttons. The fine step can be 1 ms, 10 ms, 50 ms or a 1/16 note at the current tempo. Hold a nudge button to repeat; each nudge plays the chop. The chop before it ends where this one now starts, and a start can't pass the chops either side. Arrow keys in the start box nudge too (Shift for 1 s).
+- **Recipes: 2,100 ways to flip a sample** in 21 packs (Sped-up Soul, Boom Bap, Dilla Drunk, Lo-fi Tape, Trap Bounce, Drill Slides, PlugnB, Future R&B, Hyperpop Glitch, Slushwave, K-pop Hooks, Jersey Club, Footwork Juke, UK Garage, House Stabs, Halftime, Stutter & Roll, Vocal Chop Hooks, Drumless Loop, Chiptune Arp, Reverse & Rise). A recipe sets the cut, rhythm, chop order, per-step pitch (arps follow the sample's major or minor key), ratchets, reversed chops, speed, swing and key lock. **Surprise me** cooks a random recipe from the chosen pack; star the ones you like. Speed uses pad Tune, so nothing is resampled and **Back** undoes a recipe completely. Locked steps are left alone.
+
 ## Screenshots
 
 | Find | Chop |
