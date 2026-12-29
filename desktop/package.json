@@ -1,7 +1,7 @@
 {
   "name": "echoscape-chop-lab",
   "productName": "Chop Lab",
-  "version": "2.7.0",
+  "version": "2.7.1",
   "description": "ECHOSCAPE Chop Lab: sample chopper, drum machine and sequencer for MPC",
   "author": "ECHOSCAPE",
   "main": "app/main.js",
