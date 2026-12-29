@@ -122,18 +122,25 @@ A native sample-chopper instrument built on the same ideas as the app, sharing o
 - **8 banks × 16 pads**, base note, pitch, **key lock**, one-shot / gate / loop, reverse, choke, attack / release, velocity
 - **Flip:** hold C0 and the chops replay in a new order in time with the sequencer: Straight, Reverse, Shuffle, Stutter, Half-time, Skip, Random (seeded), with swing
 - **FX:** low/high/band-pass filter, drive, bit crush, lo-fi sample rate
+- **Edit a chop's start (2.7):** with the transport stopped, hit a pad and turn *Chop Start* / *Start Fine*. Edits are saved with the project
+- **Recipes (2.7):** the app's 2,100 recipes in 21 packs. Pick one and hold the Flip note; *Off* brings your own settings back. *Surprise Me* / *Surprise All* pick one for you. Stars, search and locked steps are app-only
+- **MPC touch pages (2.7):** CHOP, RECIPES and SOUND
 
 **Akai MPC** (MPC OS 3.10.1+, built with the [MPC Plugin SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk) framework): copy `ECHOSCAPE - VST - Chop Lab` into `VST2 Plugins` on your drive, enable *Preferences → Enhancements (Beta) → Enable Enhancements* and *External Plugin Support*, and put WAVs in a `Chop Lab Samples` folder next to `VST2 Plugins`. Works on the 32-bit and 64-bit MPCs and the MPC desktop software (3.10.2+). It is an instrument, so it does not load on the MPC Sample. Full steps: [`plugins/mpc/INSTALL.txt`](plugins/mpc/INSTALL.txt).
 
 **CLAP:** copy `Chop Lab.clap` to your CLAP folder (`~/.clap`, `C:\Program Files\Common Files\CLAP`, `~/Library/Audio/Plug-Ins/CLAP`) and put WAVs in `Documents/Chop Lab Samples`. See [`plugins/clap/README.txt`](plugins/clap/README.txt).
 
-Build from source: `plugins/mpc/build.sh` and `plugins/clap/build.sh` (zig + MinGW-w64). Tests: `plugins/test/` (engine test, a VST2 test host and a CLAP test host).
+Build from source: `plugins/mpc/build.sh` and `plugins/clap/build.sh` (zig + MinGW-w64). Tests: `plugins/test/` (engine, chop edit and recipe tests, a VST2 test host and a CLAP test host).
+
+**Windows VST3 and CLAP downloads** are not built from `plugins/clap/`: they wrap the MPC plugin with `tools/desktop-port` in the [plugin manager repo](https://github.com/Echoscape/Echoscape-MPC-plugin-manager) (id `com.echoscape.chop-lab`). Keep building them that way, or DAW projects made with an earlier version won't find the plugin. They read samples from `Documents/Chop Lab Samples` and `Documents/ECHOSCAPE/Chop Lab/Content/Samples`.
+
+**Recipes and touch pages are generated.** After changing `web/recipes.js`, run `node tools/gen-plugin-recipes.mjs` and check with `plugins/test/recipes_ref.mjs` + `recipes_test.cpp`. After changing `plugins/mpc/ui.json`, run `plugins/mpc/make_skin.py`.
 
 ## Repo layout
 
 - `web/index.html` — the whole app, one file
 - `android/` — WebView wrapper (`buildapk.sh`, set `ANDROID_JAR` to an API 34 `android.jar` and `KEYSTORE` to your key)
-- `desktop/` — Electron shell (`npm install && npx electron-builder --win dir`, then `makensis installer.nsi`)
+- `desktop/` — Electron shell (`build_windows.sh` for the regular Windows installer, `build_handheld.sh` for the Legion Go S)
 - `plugins/engine/` — the shared chop engine (C++17, header-only)
 - `plugins/mpc/` — Akai MPC plugin (VST2 ABI via the MPC Plugin SDK framework, MIT)
 - `plugins/clap/` — CLAP plugin

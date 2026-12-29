@@ -18,5 +18,7 @@ for k in arm64:aarch64-macos intel64:x86_64-macos; do
   $ZIG c++ -target $tgt $FL -o "$B/MacOS/chop-lab" ChopLab.cpp
   cp Info.plist "$B/Info.plist"; printf 'BNDLEcCL' > "$B/PkgInfo"
 done
-cp plugin.json "$OUT/"; cp browser_images/*.png "$OUT/Plugin Skins/browser_images/"
+cp plugin.json version.xml "$OUT/"; cp browser_images/*.png "$OUT/Plugin Skins/browser_images/"
+# The touch screen. skins/ is generated from ui.json: make_skin.py <MPC Plugin SDK folder> <params.json: host_sim dump>
+cp skins/* "$OUT/Plugin Skins/"
 echo "Built: $OUT"

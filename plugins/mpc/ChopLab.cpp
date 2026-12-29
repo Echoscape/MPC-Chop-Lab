@@ -7,7 +7,8 @@
 // key and transients, cuts it into slices and lays them across the pads: pad 1 plays slice 1 of
 // the current bank, pad 2 slice 2, and so on (8 banks x 16 pads, like the Chop Lab app).
 // Hold the Flip note (C0 by default) and Chop Lab replays the chops in a new order in time with the
-// MPC's sequencer.
+// MPC's sequencer. Pick a Recipe (2,100 of them, in 21 packs) and the Flip note plays that instead.
+// Hit a pad, then turn Chop Start / Start Fine to move where its chop begins.
 //
 // Samples: Chop Lab lists every .wav it finds in
 //   1. "Chop Lab Samples", a folder beside your "VST2 Plugins" folder on the same drive, and
@@ -29,7 +30,7 @@ public:
         i.name = "Chop Lab";
         i.vendor = "ECHOSCAPE";
         i.uniqueId = MPC_FOURCC('E', 'c', 'C', 'L');   // == "uid" in plugin.json
-        i.version = 2000;
+        i.version = 2700;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -71,6 +72,7 @@ public:
         }
         dirs.push_back(mpc::contentPath("Samples"));
         engine_.setSampleFolders(dirs);
+        engine_.setPublisher([this](int i, float v) { publish(i, v); });   // called on the engine's loader thread
         engine_.start();
     }
 
@@ -132,8 +134,13 @@ public:
                 out = sel == 0 ? "Off (" + det + ")" : std::string(chop::kNoteNames[(sel - 1) % 12]) + " (from " + det + ")";
                 return true;
             }
+            case chop::pEditChop: out = engine_.editChopText(v); return true;
+            case chop::pChopStart: out = engine_.chopStartText(v); return true;
+            case chop::pRecipe: out = engine_.recipeText(v); return true;
+            case chop::pFlip: if (!engine_.recipeOn()) return false; out = "Recipe"; return true;
             case chop::pChopMode:
             {
+                if (engine_.recipeOn()) { out = "Recipe (" + std::to_string(engine_.numSlices()) + ")"; return true; }
                 static const char* const m[7] = {"16 Equal", "32 Equal", "8 Equal", "Transient", "1/4 Beat", "1/8 Beat", "Bars"};
                 char b[48]; std::snprintf(b, sizeof b, "%s (%d)", m[std::max(0, std::min(6, (int)std::lround(v)))], engine_.numSlices());
                 out = b; return true;
@@ -143,19 +150,44 @@ public:
     }
 
     // The loaded file is saved by name, so a project finds it again even if files were added.
+    // "CL" | 2 | u16 name length | name | chop edits. Version 1 (Chop Lab 2.0) was "CL" | 1 | name.
     void saveExtraState(std::vector<uint8_t>& out) override
     {
         const std::string n = engine_.stateSampleName();
-        out.push_back('C'); out.push_back('L'); out.push_back(1);
+        out.push_back('C'); out.push_back('L'); out.push_back(2);
+        out.push_back((uint8_t)n.size()); out.push_back((uint8_t)(n.size() >> 8));
         out.insert(out.end(), n.begin(), n.end());
+        engine_.saveEdits(out);
     }
     void loadExtraState(const uint8_t* d, size_t n) override
     {
-        if (n < 3 || d[0] != 'C' || d[1] != 'L' || d[2] != 1) return;
-        engine_.restoreSampleByName(std::string(reinterpret_cast<const char*>(d + 3), n - 3));
+        if (n < 3 || d[0] != 'C' || d[1] != 'L') return;
+        size_t at = 3, len = n - 3;
+        if (d[2] == 2)
+        {
+            if (n < 5) return;
+            at = 5; len = d[3] | ((size_t)d[4] << 8);
+            if (at + len > n) return;
+        }
+        else if (d[2] != 1) return;
+        engine_.restoreSampleByName(std::string(reinterpret_cast<const char*>(d + at), len));
+        engine_.loadEdits(d + at + len, n - at - len);
     }
 
 private:
+    // The MPC reads a value's text again only when the value changes, so when just the text did, move the value by
+    // less than a step (whole numbers round back; Chop Start moves by under a thousandth of a percent).
+    void publish(int i, float v)
+    {
+        const mpc::Param& p = param(i);
+        const float exact = p.toNormalised(v), was = getNormalised(i);
+        float to = exact;
+        if (std::fabs(was - exact) < 1e-7f)
+            to = exact + (p.kind == mpc::Param::Kind::Float ? 4e-6f : 0.1f / std::max(1.0f, p.max - p.min)) * (exact > 0.5f ? -1.0f : 1.0f);
+        setNormalised(i, to);
+        notifyHostParameterChanged(i);
+    }
+
     void syncAll() { for (int i = 0; i < chop::kNumParams; ++i) engine_.setParam(i, get(i)); }
 
     static constexpr int kMaxEvents = 1024;

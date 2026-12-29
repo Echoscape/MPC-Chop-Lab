@@ -1,0 +1,21 @@
+{
+  "kit": { "theme": "violet", "accent": "ffff4fb0" },
+  "style": { "background": "ff0e0f12" },
+  "qlinkGroups": "rows",
+  "pages": [
+    { "name": "CHOP", "controls": [
+      { "param": "Sample", "widget": "knob" }, { "param": "Chop Mode", "widget": "knob" }, { "param": "Sensitivity", "widget": "knob" }, { "param": "Bank", "widget": "knob", "overlay": "menu" },
+      { "param": "Edit Chop", "widget": "knob" }, { "param": "Chop Start", "widget": "knob", "polarity": "bipolar" }, { "param": "Start Fine", "widget": "knob", "polarity": "bipolar" }, { "param": "BPM", "widget": "knob" },
+      { "param": "Pitch", "widget": "knob", "polarity": "bipolar" }, { "param": "Key Lock", "widget": "knob" }, { "param": "Play Mode", "widget": "switch" }, { "param": "Reverse", "widget": "switch" },
+      { "param": "Volume", "widget": "fader" }, { "param": "Vel Sens", "widget": "fader" }, { "param": "Choke", "widget": "switch" }, { "param": "Base Note", "widget": "knob" }
+    ] },
+    { "name": "RECIPES", "controls": [
+      { "param": "Recipe Pack", "widget": "knob", "overlay": "menu" }, { "param": "Recipe", "widget": "knob" }, { "param": "Surprise Me", "widget": "switch" }, { "param": "Surprise All", "widget": "switch" },
+      { "param": "Flip", "widget": "knob" }, { "param": "Flip Seed", "widget": "knob" }, { "param": "Swing", "widget": "knob" }, { "param": "Flip Note", "widget": "knob" }
+    ] },
+    { "name": "SOUND", "controls": [
+      { "param": "Filter", "widget": "knob", "overlay": "menu" }, { "param": "Cutoff", "widget": "knob" }, { "param": "Resonance", "widget": "knob" }, { "param": "Drive", "widget": "knob" },
+      { "param": "Attack", "widget": "fader" }, { "param": "Release", "widget": "fader" }, { "param": "Bit Crush", "widget": "knob", "overlay": "menu" }, { "param": "Lo-Fi Rate", "widget": "knob", "overlay": "menu" }
+    ] }
+  ]
+}
