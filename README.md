@@ -19,7 +19,7 @@ A sample finder, analyzer, chopper and sequencer built around the **Akai MPC Liv
 - **Arrangement** grid for song mode
 - **FX tab:** every effect in one place, on the selected pad, a whole bank, the selection or the whole sample, with preview, print and undo. **Spectral** (tilt, gate, wash, freeze), **Granular** (grain size, density, spray, pitch), quick reverse / fade / gate, and the chain: stutter, glitch, bitcrush, reverse, saturation/distortion, delay, reverb
 - **Your own drum sounds:** import a sound for any drum row (＋ on the row, or drop a file on it) or a whole kit sorted by file name. They take pitch, level and inserts, export with the drum program, and are kept for next time. Up to 10 seconds each
-- **Breaks:** a third channel for drum breaks. Load one, chop it, and layer it with the drum machine and the chops (see [Drum breaks](#drum-breaks))
+- **Breaks:** a third channel for drum breaks. Load one, chop it, and layer it with the drum machine and the chops (see [Drum breaks](#drum-breaks-28))
 - **Drum machine:** 10 genres · **Sequencer + song mode**. Shares tempo with the chop page; “Play against” uses a single phase-locked loop source (no stacking)
 - **Export:** WAV chops, MPC drum programs (.xpm), MIDI of every chop and drum pattern and of the song, expansion pack (.xpn, experimental)
 
@@ -32,14 +32,14 @@ A sample finder, analyzer, chopper and sequencer built around the **Akai MPC Liv
 
 ## Download
 
-### The app: 2.7.1
+### The app: 2.8.0
 
 | File | For |
 |---|---|
-| [Chop-Lab-2.7.1-Windows.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.7.1/Chop-Lab-2.7.1-Windows.zip) | Windows 10/11 (installer inside) |
-| [Chop-Lab-Handheld-2.7.1-Windows-LegionGoS.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.7.1/Chop-Lab-Handheld-2.7.1-Windows-LegionGoS.zip) | Lenovo Legion Go S and other Windows handhelds |
-| [Chop-Lab-2.7.1-Android.apk](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.7.1/Chop-Lab-2.7.1-Android.apk) | Android 6.0 or later |
-| [Chop-Lab-2.7.1-Web.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.7.1/Chop-Lab-2.7.1-Web.zip) | Runs in a browser: open index.html (Chrome or Edge) |
+| [Chop-Lab-2.8.0-Windows.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.8.0/Chop-Lab-2.8.0-Windows.zip) | Windows 10/11 (installer inside) |
+| [Chop-Lab-Handheld-2.8.0-Windows-LegionGoS.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.8.0/Chop-Lab-Handheld-2.8.0-Windows-LegionGoS.zip) | Lenovo Legion Go S and other Windows handhelds |
+| [Chop-Lab-2.8.0-Android.apk](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.8.0/Chop-Lab-2.8.0-Android.apk) | Android 6.0 or later |
+| [Chop-Lab-2.8.0-Web.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.8.0/Chop-Lab-2.8.0-Web.zip) | Runs in a browser: open index.html (Chrome or Edge) |
 
 ### The plugin: 2.8.0 for MPC, 2.7.0 for Windows DAWs
 
@@ -78,7 +78,7 @@ GitHub builds it: every push to `android/` or `web/index.html` runs the **Androi
 
 ## Handheld mode (Windows 2.5): Lenovo Legion Go S
 
-**Chop Lab Handheld** is a Windows build for the Legion Go S that opens full screen in touch + controller mode: the full Chop Lab layout with touch-sized controls, and the built-in controller playing the pads. Each pad shows the button that plays it. **Download:** [Chop-Lab-Handheld-2.7.1-Windows-LegionGoS.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.7.1/Chop-Lab-Handheld-2.7.1-Windows-LegionGoS.zip) (unzip and run the installer; Windows may show "Windows protected your PC": choose More info → Run anyway). Build it with `desktop/build_handheld.sh` (makes `ChopLab-Handheld-LegionGoS-Setup-<version>.exe`). The mode is in the web app too: the controller button in the top bar, `?handheld=1`, or it switches on when a controller connects on a wide screen. It steps aside while the compact RG Rotate mode is on. Source: `web/handheld-go.js`, copied into `web/index.html` by `tools/inject-handheld.py`.
+**Chop Lab Handheld** is a Windows build for the Legion Go S that opens full screen in touch + controller mode: the full Chop Lab layout with touch-sized controls, and the built-in controller playing the pads. Each pad shows the button that plays it. **Download:** [Chop-Lab-Handheld-2.8.0-Windows-LegionGoS.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.8.0/Chop-Lab-Handheld-2.8.0-Windows-LegionGoS.zip) (unzip and run the installer; Windows may show "Windows protected your PC": choose More info → Run anyway). Build it with `desktop/build_handheld.sh` (makes `ChopLab-Handheld-LegionGoS-Setup-<version>.exe`). The mode is in the web app too: the controller button in the top bar, `?handheld=1`, or it switches on when a controller connects on a wide screen. It steps aside while the compact RG Rotate mode is on. Source: `web/handheld-go.js`, copied into `web/index.html` by `tools/inject-handheld.py`.
 
 | Pad mode (default) | |
 |---|---|
@@ -114,7 +114,7 @@ Chop Lab doesn't scrape or bulk-download either site: you browse and download yo
 - **Recipes: 2,100 ways to flip a sample** in 21 packs (Sped-up Soul, Boom Bap, Dilla Drunk, Lo-fi Tape, Trap Bounce, Drill Slides, PlugnB, Future R&B, Hyperpop Glitch, Slushwave, K-pop Hooks, Jersey Club, Footwork Juke, UK Garage, House Stabs, Halftime, Stutter & Roll, Vocal Chop Hooks, Drumless Loop, Chiptune Arp, Reverse & Rise). A recipe sets the cut, rhythm, chop order, per-step pitch (arps follow the sample's major or minor key), ratchets, reversed chops, speed, swing and key lock. **Surprise me** cooks a random recipe from the chosen pack; star the ones you like. Speed uses pad Tune, so nothing is resampled and **Back** undoes a recipe completely. Locked steps are left alone.
 - **2.7.1 fix:** recipes that cut on transients now use their own sensitivity. In 2.7 they always cut at maximum, so those recipes sound different now.
 
-## Drum breaks
+## Drum breaks (2.8)
 
 The **Breaks** page is a third channel next to the chops and the drum machine, with its own level, mute and solo.
 

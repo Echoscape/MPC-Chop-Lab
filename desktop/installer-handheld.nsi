@@ -1,7 +1,7 @@
 Unicode true
 !include "MUI2.nsh"
 Name "Chop Lab Handheld"
-OutFile "dist-handheld/ChopLab-Handheld-LegionGoS-Setup-2.7.1.exe"
+OutFile "dist-handheld/ChopLab-Handheld-LegionGoS-Setup-2.8.0.exe"
 InstallDir "$LOCALAPPDATA\Programs\Chop Lab Handheld"
 InstallDirRegKey HKCU "Software\ECHOSCAPE\Chop Lab Handheld" "InstallDir"
 RequestExecutionLevel user
@@ -17,11 +17,11 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
-VIProductVersion "2.7.1.0"
+VIProductVersion "2.8.0.0"
 VIAddVersionKey "ProductName" "Chop Lab Handheld"
 VIAddVersionKey "CompanyName" "ECHOSCAPE"
 VIAddVersionKey "FileDescription" "Chop Lab installer"
-VIAddVersionKey "FileVersion" "2.7.1"
+VIAddVersionKey "FileVersion" "2.8.0"
 VIAddVersionKey "LegalCopyright" "ECHOSCAPE"
 
 Section "Install"
@@ -34,7 +34,7 @@ Section "Install"
   WriteRegStr HKCU "Software\ECHOSCAPE\Chop Lab Handheld" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChopLabHandheld" "DisplayName" "Chop Lab Handheld"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChopLabHandheld" "Publisher" "ECHOSCAPE"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChopLabHandheld" "DisplayVersion" "2.7.1"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChopLabHandheld" "DisplayVersion" "2.8.0"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChopLabHandheld" "DisplayIcon" "$INSTDIR\choplab.ico"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChopLabHandheld" "UninstallString" '"$INSTDIR\Uninstall Chop Lab Handheld Handheld.exe"'
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChopLabHandheld" "NoModify" 1
