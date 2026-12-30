@@ -18,8 +18,8 @@ function licName(l){l=String(l||'');if(!l)return '';if(/zero|cc0|creative common
  const nc=/by-nc|noncommercial|non-commercial/i.test(l);if(/\/by|attribution/i.test(l))return nc?'CC BY-NC':'CC BY';return l.replace(/^https?:\/\//,'');}
 function creditLine(c){if(!c)return '';const lic=licName(c.license);
  return `"${c.title||'Untitled'}"${c.author?' by '+c.author:''} · ${c.site}${c.url?' · '+c.url:''}${lic?' · '+lic:''}`;}
-function creditText(){const c=S.cur&&S.cur.credit;if(!c)return '';const lic=licName(c.license);
- let t=`Credits for ${S.cur.name}\n\n${creditLine(c)}\n`;
+function creditText(it=S.cur){const c=it&&it.credit;if(!c)return '';const lic=licName(c.license);
+ let t=`Credits for ${it.name}\n\n${creditLine(c)}\n`;
  if(c.site==='Looperman')t+=`\nLooperman: you can use the loop in your tracks, but you can't claim copyright on the loop itself.\nWhen you post a track that uses it (YouTube, SoundCloud and so on), say in the description that it uses content from looperman.com.\n`;
  if(lic==='CC BY')t+=`\nLicence CC BY: credit the maker as above wherever you publish the track.\n`;
  if(lic==='CC BY-NC')t+=`\nLicence CC BY-NC: credit the maker, and no commercial use (no selling or monetising the track) without the maker's permission.\n`;
