@@ -5,7 +5,7 @@ const a = src.indexOf('const R={'), b = src.indexOf('/* ---------- panel');
 let n = 16; const S = { cur: { key: { mode: 'min' } }, pads: [], pattern: [], stepPitch: [], ratchet: [], drums: {}, mode: '' };
 const el = {}; const $ = () => el;
 const computeMarkers = () => { S.pads = Array.from({ length: n }, (_, i) => ({ kind: 'chop', i, user: 0, name: '' })); };
-const env = { S, $, computeMarkers, chopIds: () => S.pads.map((_, i) => i), pushUndo() {}, toast() {}, applyKeyLock() {}, renderAll() {}, rcpRender() {}, RC: { hist: [] },
+const env = { S, $, computeMarkers, chopIds: () => S.pads.map((_, i) => i), useSet() {}, pushUndo() {}, toast() {}, applyKeyLock() {}, renderAll() {}, rcpRender() {}, RC: { hist: [] },
   sliceBuf: () => ({ numberOfChannels: 0, length: 0, sampleRate: 1 }), newBuf: () => ({ duration: 0 }) };
 const { ALL, cook } = new Function(...Object.keys(env), src.slice(a, b) + ';return {ALL,cook};')(...Object.values(env));
 const out = [];

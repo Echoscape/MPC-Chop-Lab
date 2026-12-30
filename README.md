@@ -7,6 +7,7 @@
 A sample finder, analyzer, chopper and sequencer built around the **Akai MPC Live 3, MPC One gen2 and MPC Sample**.
 
 - **Find:** import audio, record internal (tab/system) audio on desktop, record mic/line in, quick links to Tracklib, Splice, Loopcloud, Looperman and YouTube
+- **Audio step:** crop, cut, silence, trim, fade, normalize and print the sample before you chop it (see [Set the audio first](#set-the-audio-first-29))
 - **Chop:** BPM + key detection that re-runs after every edit, chop by time / 16 / 32 / transients / manual, 8 banks × 16 pads
 - **Key lock:** retunes every chop to your song key
 - **Stems:** drum solo, drum removal, melodic, bass, plus **Kit to pads** (builds a drum kit on Bank H)
@@ -14,7 +15,7 @@ A sample finder, analyzer, chopper and sequencer built around the **Akai MPC Liv
 - **Channel Mute / Solo:** CHOPS and DRUMS M/S buttons on the Chop, Drum machine and Sequencer pages mute or solo every chop sound (pads and the looped sample) or every drum sound at once. They're shared, so a mute set on one page shows on the others
 - **Rearrange:** chop sequencer with randomize and resample-as-new-loop
 - **Chop presets · sampling recipes:** one-tap chop setups for common flips
-- **Pitch & speed:** chipmunk, tape slow, halftime, octaves, custom pitch; select / scrub / play selection, extract selection to a pad, delete outside
+- **Pitch & speed:** chipmunk, tape slow, halftime, octaves, custom pitch; select / scrub / play selection, extract selection to a pad
 - **Kit:** kit presets (Stock, 808, Tight, Dusty), per-sound choice, pitch and level, plus two insert FX per drum (drive, crush, filter, delay, reverb, chorus)
 - **Arrangement** grid for song mode
 - **FX tab:** every effect in one place, on the selected pad, a whole bank, the selection or the whole sample, with preview, print and undo. **Spectral** (tilt, gate, wash, freeze), **Granular** (grain size, density, spray, pitch), quick reverse / fade / gate, and the chain: stutter, glitch, bitcrush, reverse, saturation/distortion, delay, reverb
@@ -113,6 +114,21 @@ Chop Lab doesn't scrape or bulk-download either site: you browse and download yo
 - **Edit a chop's start.** Select a pad: its start time is now editable. Type seconds (`12.345`) or minutes:seconds (`0:12.345`), or nudge it with **−1s / +1s** and the fine **‹ ›** buttons. The fine step can be 1 ms, 10 ms, 50 ms or a 1/16 note at the current tempo. Hold a nudge button to repeat; each nudge plays the chop. The chop before it ends where this one now starts, and a start can't pass the chops either side. Arrow keys in the start box nudge too (Shift for 1 s).
 - **Recipes: 2,100 ways to flip a sample** in 21 packs (Sped-up Soul, Boom Bap, Dilla Drunk, Lo-fi Tape, Trap Bounce, Drill Slides, PlugnB, Future R&B, Hyperpop Glitch, Slushwave, K-pop Hooks, Jersey Club, Footwork Juke, UK Garage, House Stabs, Halftime, Stutter & Roll, Vocal Chop Hooks, Drumless Loop, Chiptune Arp, Reverse & Rise). A recipe sets the cut, rhythm, chop order, per-step pitch (arps follow the sample's major or minor key), ratchets, reversed chops, speed, swing and key lock. **Surprise me** cooks a random recipe from the chosen pack; star the ones you like. Speed uses pad Tune, so nothing is resampled and **Back** undoes a recipe completely. Locked steps are left alone.
 - **2.7.1 fix:** recipes that cut on transients now use their own sensitivity. In 2.7 they always cut at maximum, so those recipes sound different now.
+
+## Set the audio first (2.9)
+
+The **Edit** page now has steps: **1 · Audio**, then **2 · Chop**, then **FX**. A sample opens on step 1.
+
+![Audio step: a selected part of the waveform with crop, cut, fade and print buttons](docs/images/audio.png)
+
+- **Edit:** drag to select (free, whole beats or whole bars), then crop, cut out, silence, fade, trim silence or normalize. Stem separation is here too.
+- **It sticks.** Recipes and presets start from this audio and can't change it. Undo on the Chop step stops at your edit; Undo and Redo on step 1 go through the edits themselves, and **Back to original** starts over.
+- **Print to WAV** saves a .wav file and keeps the edited version as its own sample in the Library.
+- **Pads stay:** extracted pads survive a recipe, and so do a pad's level and printed FX when the new cut covers the same stretch.
+- **One source at a time:** the loop no longer plays under the chops. *Play against* on the Drum Machine page picks the loop or the chop pattern.
+- **Patterns keep their rolls and step pitches**, and the Song page plays them. `Song.mid` has the rolls; a drum program can't be pitched by MIDI.
+
+The code is `web/audio.js` (copied in by `tools/inject-handheld.py`); `node tools/test-audio.cjs` tests it.
 
 ## Drum breaks (2.8)
 

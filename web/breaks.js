@@ -187,7 +187,7 @@ $('#brkImp').onclick=()=>$('#brkFile').click();
 $('#brkLib').onchange=e=>{const it=S.lib.find(i=>i.id===+e.target.value);if(it){stopIfOwn();setBreak(it);renderBrk();}};
 $('#brkBuilt').innerHTML=BI.map((d,i)=>`<button class="btn" data-k="${i}" style="text-align:left">${d.n} <span class="mut small">${d.bpm} BPM</span></button>`).join('');
 $('#brkBuilt').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const was=T.playing&&T.kind==='break';stopIfOwn();await builtIn(+b.dataset.k);renderBrk();if(was)start('break');});
-$('#brkStem').onclick=async()=>{if(!S.cur)return;if(S.cur.orig.duration>75&&!S.stems)return toast('Crop the sample to 75 seconds or less first (Edit page).',true);stopIfOwn();$('#brkStem').disabled=true;$('#brkStem').textContent='Separating…';
+$('#brkStem').onclick=async()=>{if(!S.cur)return;if(S.cur.orig.duration>75&&!S.stems)return toast('Crop the sample to 75 seconds or less first (Edit page, step 1 · Audio).',true);stopIfOwn();$('#brkStem').disabled=true;$('#brkStem').textContent='Separating…';
  try{const c=S.cur;if(!S.stems)await separate(c.orig);if(S.cur!==c)return;const it=await addToLib(c.name.slice(0,34)+' drums',S.stems.perc,'Drum solo');it.credit=c.credit||null;setBreak({...it,bpm:c.bpm});}catch(_){}finally{$('#brkStem').textContent='Take the drums from the loaded sample';renderBrk();}};
 function stopIfOwn(){if(T.playing&&T.kind==='break')stop();}
 $('#brkPlay').onclick=()=>{if(T.playing&&(T.kind==='break'||T.kind==='master'))return stop();if(need())start('break');};
