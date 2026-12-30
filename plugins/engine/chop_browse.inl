@@ -150,6 +150,23 @@ void lookAgain()
     if (const int at = placeInList(loaded_->path)) if (!lost_ && at != whole(pSample)) { next_ = loaded_; tellHost(pSample, (float)at); }
 }
 
+// The chops as they are cut now, each as a WAV, in a new folder inside the one that is open.
+void saveChops(const Snapshot& sn)
+{
+    if (lost_) { note(""); return; }                    // the page says that the sample is missing
+    if (place_ != atFolder) { note("First open a folder to save in"); return; }
+    note("Saving..."); draw();
+    std::string folder; int count = 0;
+    const files::Saved r = files::saveChops(levels_.back().path, *sn.sample, sn.start, sn.end, padName, folder, count);
+    if (r == files::Saved::ok) {
+        goTo(atFolder);                                  // show the new folder's page
+        for (int i = 0; i < numLines(); ++i) if (lines_[(size_t)i].path == folder) topFile_ = i / Picture::kFiles * Picture::kFiles;
+    }
+    note(r == files::Saved::ok ? "Saved " + std::to_string(count) + (count == 1 ? " chop" : " chops") : r == files::Saved::full ? "Not enough room on this drive"
+       : r == files::Saved::noWrite ? "This folder can't be written to" : r == files::Saved::noFolder ? "Can't open this folder" : "Couldn't save the chops");
+    dropTaps();                                          // tapping again while it was busy doesn't save twice
+}
+
 // The MPC shows at most 31 characters of a value's text.
 static std::string clock(double sec) { char b[24]; const int t = (int)(sec + 0.5); std::snprintf(b, sizeof b, "%d:%02d", t / 60, t % 60); return b; }
 

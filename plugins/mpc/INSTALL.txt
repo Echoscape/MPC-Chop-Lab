@@ -37,14 +37,18 @@ Playing it
   Straight, Reverse, Shuffle, Stutter, Half-time, Skip or Random first, or
   choose a Recipe).
 
-New in 2.9: MP3s, and any folder on any drive
+New in 2.9: MP3s, any folder on any drive, and saving your chops
   FIND     Tap Drives, then a drive, then its folders. Tap a WAV or MP3 to load
            it. Folder Up goes back. A saved project's samples are in the folder
            next to it that ends in _[ProjectData], so you can chop those too.
-           Look Again is for a drive you just plugged in.
+           Refresh is for a drive you just plugged in.
            Chop Lab chops 32 seconds at a time. In a longer song, Later and
            Earlier move 16 seconds on or back; the line on the left shows where
            you are. Chops you moved are kept for each part.
+           Save Chops writes every chop as its own WAV into a new folder inside
+           the one you have open, named after its pad ("Song A01.wav"). They are
+           the plain cuts: pitch, effects and the Flip are not in them. To keep
+           the flip as audio, bounce or export the track in the MPC as usual.
   Projects remember the file, its folder and the part. If its drive isn't in, the
   title says "Can't find ..." and Chop Lab stays silent until it is.
   Projects saved with 2.8 open as they were.

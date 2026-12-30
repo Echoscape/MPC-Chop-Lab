@@ -32,6 +32,8 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
+#include <cerrno>
 #include <chrono>
 #include <cmath>
 #include <complex>
@@ -54,6 +56,7 @@
 #else
   #include <dirent.h>
   #include <sys/stat.h>
+  #include <unistd.h>
 #endif
 
 namespace chop {
@@ -615,7 +618,7 @@ struct Picture : PictureNumbers {
 enum Tap { tapStep, tapWave, tapPad, tapFlip, tapCut, tapPack, tapRow, tapFile, tapDo, kNumTaps };
 enum Do { doNone, doNewFlip, doBack, doClear, doSurprise, doSurpriseAll, doRecipeOff, doRowsUp, doRowsDown, doFilesUp, doFilesDown, doRefresh,
           doHalfBpm, doDoubleBpm, doNudge /* x8 */,
-          doFolderUp = doNudge + 8, doDrives, doPartBack, doPartNext, kNumDos };
+          doFolderUp = doNudge + 8, doDrives, doPartBack, doPartNext, doSaveChops, kNumDos };
 enum Tool { toolPlace, toolRepeat, toolPitch, toolReverse };
 
 // ---------------------------------------------------------------------------------------------

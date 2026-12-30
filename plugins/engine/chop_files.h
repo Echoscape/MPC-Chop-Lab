@@ -1,4 +1,5 @@
-// chop_files.h - Chop Lab's way to the drives: which drives there are, what is in a folder, and reading part of a WAV or MP3.
+// chop_files.h - Chop Lab's way to the drives: which drives there are, what is in a folder, reading part of a WAV or MP3, and
+// saving chops as WAVs.
 // Included by chop_engine.h after chop::Sample. Everything here can wait on a drive, so only the loader thread calls it.
 //
 // SPDX-License-Identifier: MIT
@@ -161,12 +162,12 @@ inline std::vector<Entry> drives(const std::string& media)
 // ---- reading sound: at most kMaxSeconds, starting "from" seconds in -----------------------------------------------
 struct File {
     std::FILE* f = nullptr;
-    explicit File(const std::string& p)
+    explicit File(const std::string& p, bool write = false)
     {
 #if defined(_WIN32)
-        f = _wfopen(wide(p).c_str(), L"rb");
+        f = _wfopen(wide(p).c_str(), write ? L"wb" : L"rb");
 #else
-        f = std::fopen(p.c_str(), "rb");
+        f = std::fopen(p.c_str(), write ? "wb" : "rb");
 #endif
     }
     ~File() { if (f) std::fclose(f); }
@@ -278,6 +279,95 @@ inline bool load(const std::string& path, Sample& s, double from = 0)
 {
     File in(path); if (!in.f) return false;
     return endsWith(lower(path), ".mp3") ? loadMp3(in, s, from) : loadWav(in, s, from);
+}
+
+// ---- saving chops -------------------------------------------------------------------------------------------------
+enum class Saved { ok, noFolder, noWrite, full, failed };
+
+inline std::string plainName(std::string s)   // one that any drive takes, FAT and exFAT included
+{
+    for (auto& c : s) if ((unsigned char)c < 32 || std::strchr("\\/:*?\"<>|", c)) c = '_';
+    if (s.size() > 60) { size_t n = 60; while (n && ((unsigned char)s[n] & 0xC0) == 0x80) --n; s.resize(n); }
+    while (!s.empty() && (s.back() == ' ' || s.back() == '.')) s.pop_back();
+    const size_t a = s.find_first_not_of(" ."); return a == std::string::npos ? "Sample" : s.substr(a);
+}
+inline Saved whyNot()
+{
+#if defined(_WIN32)
+    const DWORD e = GetLastError(); return e == ERROR_DISK_FULL || e == ERROR_HANDLE_DISK_FULL ? Saved::full : e == ERROR_ACCESS_DENIED || e == ERROR_WRITE_PROTECT ? Saved::noWrite : e == ERROR_PATH_NOT_FOUND ? Saved::noFolder : Saved::failed;
+#else
+    return errno == ENOSPC || errno == EDQUOT ? Saved::full : errno == EROFS || errno == EACCES || errno == EPERM ? Saved::noWrite : errno == ENOENT ? Saved::noFolder : Saved::failed;
+#endif
+}
+// Makes a folder that isn't there yet: "name", or "name 2", "name 3"... Nothing that exists is ever written to.
+inline Saved newFolder(const std::string& dir, const std::string& name, std::string& made)
+{
+    for (int k = 1; k < 1000; ++k) {
+        made = join(dir, k > 1 ? name + " " + std::to_string(k) : name);
+#if defined(_WIN32)
+        if (CreateDirectoryW(wide(made).c_str(), nullptr)) return Saved::ok;
+        if (GetLastError() != ERROR_ALREADY_EXISTS) return whyNot();
+#else
+        if (mkdir(made.c_str(), 0777) == 0) return Saved::ok;
+        if (errno != EEXIST) return whyNot();
+#endif
+    }
+    return Saved::failed;
+}
+inline void removeFile(const std::string& p)
+{
+#if defined(_WIN32)
+    DeleteFileW(wide(p).c_str());
+#else
+    ::unlink(p.c_str());
+#endif
+}
+inline void removeEmptyFolder(const std::string& p)
+{
+#if defined(_WIN32)
+    RemoveDirectoryW(wide(p).c_str());
+#else
+    ::rmdir(p.c_str());
+#endif
+}
+// Frames a..b as a 24-bit WAV at the sample's own rate; mono when both sides are the same.
+inline Saved saveWav(const std::string& path, const Sample& s, size_t a, size_t b)
+{
+    const size_t ch = std::equal(s.L.begin() + (std::ptrdiff_t)a, s.L.begin() + (std::ptrdiff_t)b, s.R.begin() + (std::ptrdiff_t)a) ? 1 : 2, bytes = (b - a) * ch * 3;
+    const uint32_t sr = (uint32_t)std::lround(s.sr); std::vector<uint8_t> d; d.reserve(45 + bytes);
+    const auto tag = [&](const char* t) { d.insert(d.end(), t, t + 4); };
+    const auto num = [&](size_t v, int n) { for (int i = 0; i < n; ++i) d.push_back((uint8_t)(v >> (8 * i))); };
+    tag("RIFF"); num(36 + bytes + (bytes & 1), 4); tag("WAVE");
+    tag("fmt "); num(16, 4); num(1, 2); num(ch, 2); num(sr, 4); num(sr * ch * 3, 4); num(ch * 3, 2); num(24, 2);
+    tag("data"); num(bytes, 4);
+    for (size_t i = a; i < b; ++i) for (size_t c = 0; c < ch; ++c) {
+        const double v = std::max(-1.0, std::min(1.0, (double)(c ? s.R : s.L)[i]));
+        num((size_t)(uint32_t)std::min(8388607L, std::lround(v * 8388608.0)), 3);
+    }
+    if (bytes & 1) d.push_back(0);
+    File out(path, true); if (!out.f) return whyNot();
+    bool ok = std::fwrite(d.data(), 1, d.size(), out.f) == d.size() && std::fflush(out.f) == 0;
+#if !defined(_WIN32)
+    ok = ok && (::fsync(fileno(out.f)) == 0 || errno == EINVAL || errno == ENOTSUP);            // on the drive now, not when it is pulled out
+#endif
+    const Saved why = ok ? Saved::ok : whyNot();
+    const bool closed = std::fclose(out.f) == 0; out.f = nullptr;
+    return !ok ? why : closed ? Saved::ok : Saved::failed;
+}
+// Every chop as its own WAV in a new folder inside dir, named after its pad: "Song A01.wav". All of them, or nothing is left behind.
+inline Saved saveChops(const std::string& dir, const Sample& s, const std::vector<uint32_t>& start, const std::vector<uint32_t>& end,
+                       const std::function<std::string(int)>& pad, std::string& folder, int& count)
+{
+    const std::string name = plainName(s.name); count = 0;
+    Saved r = newFolder(dir, name + " chops", folder); std::vector<std::string> made;
+    if (r != Saved::ok) return r;
+    for (size_t i = 0; i < start.size() && r == Saved::ok; ++i) {
+        const size_t b = std::min<size_t>(end[i], s.frames()), a = std::min<size_t>(start[i], b); if (b - a < 8) continue;   // too short to sound
+        made.push_back(join(folder, name + " " + pad((int)i) + ".wav")); r = saveWav(made.back(), s, a, b);
+    }
+    if (r == Saved::ok && !made.empty()) { count = (int)made.size(); return r; }
+    for (const auto& p : made) removeFile(p);
+    removeEmptyFolder(folder); return r == Saved::ok ? Saved::failed : r;
 }
 
 }} // namespace chop::files

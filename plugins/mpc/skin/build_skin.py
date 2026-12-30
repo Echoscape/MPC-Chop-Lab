@@ -193,8 +193,8 @@ class Pages:
 LEFT, RIGHT, MID = "left verticallyCentred", "right verticallyCentred", "horizontallyCentred verticallyCentred"
 FLIP_X = [34 + i * 136 for i in range(7)]
 DO = {n: i + 1 for i, n in enumerate(["new", "back", "clear", "surprise", "any", "off", "rows_up", "rows_down", "files_up", "files_down", "refresh", "half", "double"])}
-DO.update(folder_up=22, drives=23, part_back=24, part_next=25)
-DOS, NUDGE = 26, 14                                      # chop::kNumDos, chop::doNudge
+DO.update(folder_up=22, drives=23, part_back=24, part_next=25, save_chops=26)
+DOS, NUDGE = 27, 14                                      # chop::kNumDos, chop::doNudge
 CHOP_SLIDERS = ["Pitch", "Sensitivity", "Volume", "Key Lock", "BPM", "Swing"]
 SOUND_SLIDERS = ["Cutoff", "Resonance", "Drive", "Attack", "Release", "Vel Sens", "Base Note", "Flip Note", "Flip Seed"]
 SOUND_CHOICES = [("Filter", 4), ("Bit Crush", 6), ("Lo-Fi Rate", 6), ("Choke", 2)]
@@ -310,7 +310,7 @@ def tabs(g):
     g.value("File Page", 1194, 280, 76, 40, 30, SOFT)
     g.value("Where", 34, 546, 560, 36, 32, INK, LEFT)
     g.value("Part", 34, 582, 560, 32, 28, SOFT, LEFT, "SemiBold")
-    for name in ("part_back", "part_next", "folder_up", "drives", "refresh"):
+    for name in ("part_back", "part_next", "folder_up", "drives", "refresh", "save_chops"):
         do(g, name, name)
     yield g.tab(3, "FIND")
     # SOUND

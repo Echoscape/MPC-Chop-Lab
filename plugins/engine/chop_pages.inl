@@ -140,6 +140,7 @@ bool runTaps()
                     case doDrives: goTo(atDrives); break;
                     case doPartBack: movePart(-1); break;
                     case doPartNext: movePart(1); break;
+                    case doSaveChops: saveChops(*sn); break;
                     case doHalfBpm: case doDoubleBpm: {
                         const float b = sn->bpm * (t.k == doHalfBpm ? 0.5f : 2.f); if (b >= 40.f && b <= 200.f) tellHost(pBpm, b); break;
                     }

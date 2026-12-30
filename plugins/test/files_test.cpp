@@ -1,6 +1,8 @@
-// files_test.cpp - reading WAV and MP3, whole and in parts, damaged ones included, and listing drives.
+// files_test.cpp - reading WAV and MP3, whole and in parts, damaged ones included, listing drives, and saving chops.
+// FULL=folder names a tiny drive (mount -t tmpfs -o size=1m) to fill up; RO=folder a read-only one.
 //   sh make_media.sh /tmp/cl_media; g++ -std=c++17 -O1 -g -fsanitize=address,undefined -I../engine files_test.cpp -lpthread -o files_test && ./files_test /tmp/cl_media
 #include "chop_engine.h"
+#include <filesystem>
 using namespace chop;
 static int bad = 0;
 static void check(bool ok, const std::string& what) { std::printf("%s %s\n", ok ? "ok  " : "FAIL", what.c_str()); bad += !ok; }
@@ -47,5 +49,21 @@ int main(int argc, char** argv)
     v.clear(); files::list(dir.substr(0, dir.size() - 1), v, true); names.clear(); for (const auto& e : v) names += e.name + ", "; std::printf("     %s\n", names.c_str());
     check(names.find("hidden") == std::string::npos && names.find("notes") == std::string::npos && names.find("No Header.MP3") != std::string::npos, "only samples are listed");
     v.clear(); check(!files::list(media + "/gone", v, true) && v.empty(), "a folder that is gone says so");
+    // saving chops
+    { namespace fs = std::filesystem; const std::string out = media + "/out"; fs::remove_all(out); fs::create_directories(out);
+      Sample s; files::load(dir + "../../My Song_[ProjectData]/Pool Kick.wav", s); s.name = " AC/DC: \"Live\"? "; const uint32_t n = (uint32_t)s.frames();
+      const std::vector<uint32_t> a{0, 1001, 1003, 50000, 150000}, b{1001, 1003, 50000, 150000, n}; std::string folder; int count = 0;
+      const auto save = [&](const std::string& to) { return files::saveChops(to, s, a, b, padName, folder, count); };
+      check(save(out) == files::Saved::ok && count == 4 && folder == out + "/AC_DC_ _Live__ chops", "saves the chops, skips one too short to sound: " + folder);
+      bool same = true; for (int i : {0, 2, 3, 4}) { Sample c; same &= files::load(folder + "/AC_DC_ _Live__ " + padName(i) + ".wav", c) && c.sr == s.sr && c.L == std::vector<float>(s.L.begin() + a[i], s.L.begin() + b[i]) && c.R == std::vector<float>(s.R.begin() + a[i], s.R.begin() + b[i]); }
+      check(same, "24-bit chops come back exactly as they were, left and right");
+      s.R = s.L; check(save(out) == files::Saved::ok && folder == out + "/AC_DC_ _Live__ chops 2" && fs::file_size(folder + "/AC_DC_ _Live__ A01.wav") == 44 + 1001 * 3 + 1, "again: a second folder; mono sound gives mono files of an even size");
+      s.L[5] = 3.f; s.L[6] = -3.f; s.L[7] = 1.f; save(out); Sample c; files::load(folder + "/AC_DC_ _Live__ A01.wav", c); check(c.L[5] > 0.999f && c.L[6] == -1.f && c.L[7] > 0.999f, "too loud is cut off, not wrapped round");
+      s.name = std::string(59, 'x') + "\xC3\xB6\xC3\xB6"; save(out); check(fs::path(folder).filename() == std::string(59, 'x') + " chops", "a long name is cut between letters");
+      s.name = "..."; save(out); check(fs::path(folder).filename() == "Sample chops", "a name of dots"); s.name = "Kick";
+      check(save(media + "/gone") == files::Saved::noFolder, "a drive that was pulled out");
+      if (const char* full = std::getenv("FULL")) { check(save(full) == files::Saved::full && fs::is_empty(full), "a full drive says so, and nothing is left on it"); }
+      if (const char* ro = std::getenv("RO")) check(save(ro) == files::Saved::noWrite, "a read-only drive says so");
+      fs::remove_all(out); }
     std::printf("%s\n", bad ? "FAILED" : "all passed"); return bad != 0;
 }

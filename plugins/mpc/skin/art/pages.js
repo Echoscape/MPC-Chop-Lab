@@ -88,7 +88,7 @@ strip('kind',0,0,44,44,4,(c,i)=>{if(i==1){[10,22,34,16,26].forEach((h,k)=>{box(c
  if(i==2){c.fillStyle=YEL;box(c,3,8,17,12,4);c.fill();box(c,3,12,38,25,4);c.fill()}
  if(i==3){box(c,8,3,28,38,5);c.fillStyle=PINK;c.fill();c.fillStyle=DARK;[14,20,26].forEach(x=>c.fillRect(x,8,3,8));box(c,13,24,18,11,2);c.fill()}});
 put('file_lit',0,0,584,72,c=>card(c,0,0,584,72,{fill:'rgba(255,79,176,.18)',edge:PINK,width:4}));glass('file',584,72,12);
-button('files_up',1200,66,64,190,'',34,'','u');button('files_down',1200,342,64,190,'',34,'','d');[['part_back','EARLIER'],['part_next','LATER'],['folder_up','FOLDER UP'],['drives','DRIVES',CY],['refresh','LOOK AGAIN']].forEach(([n,t,k],i)=>button(n,608+i*132,540,128,80,t,20,k));
+button('files_up',1200,66,64,190,'',34,'','u');button('files_down',1200,342,64,190,'',34,'','d');[['part_back','EARLIER'],['part_next','LATER'],['folder_up','FOLDER UP'],['drives','DRIVES',CY],['refresh','REFRESH'],['save_chops','SAVE CHOPS',PINK]].forEach(([n,t,k],i)=>button(n,608+[0,94,188,312,406,510][i],540,[90,90,120,90,100,146][i],80,t,20,k));
 
 // ---- SOUND
 const FX2=[['Cutoff',0],['Resonance',0],['Drive',0],['Attack',0],['Release',0],['Velocity',0],['Pad 1 note',0],['Flip note',0],['Flip seed',0]],QX=i=>34+(i%3)*414,QY=i=>74+(i/3|0)*92;

@@ -111,6 +111,15 @@ static void browse(AEffect* e, const std::string& media)
     for (int i = 0; i < 9; ++i) { go(e, chop::doPartNext); settle(e, 300); } check(text(e, vPart) == "Playing 2:08 to 2:30 of 2:30", "it stops at the end: " + text(e, vPart));
     check(text(e, chop::pChopStart) != moved, "moved chops belong to their part");
     for (int i = 0; i < 9; ++i) { go(e, chop::doPartBack); settle(e, 300); } check(text(e, vPart) == "Playing 0:00 to 0:32 of 2:30", "and at the start");
+    // saving the chops
+    go(e, chop::doDrives); go(e, chop::doSaveChops); check(text(e, vPart) == "First open a folder to save in", text(e, vPart));
+    { namespace fs = std::filesystem; const fs::path to = fs::path(media) / "SSD" / "Packs", made = to / "Long Song chops"; fs::remove_all(made);
+      open(e, "SSD"); open(e, "Packs"); put(e, chop::pChopMode, 1); tap(e, chop::tapDo, chop::doSaveChops, 40); loaded(e);
+      const auto count = [](const fs::path& p) { return fs::exists(p) ? std::distance(fs::directory_iterator(p), fs::directory_iterator()) : 0; };
+      check(text(e, vPart) == "Saved 32 chops" && count(made) == 32 && !fs::exists(to / "Long Song chops 2"), "one tap saves the 32 chops once: " + text(e, vPart)); shot(e, "saved");
+      check(text(e, vTitle) == "Long Song" && line(e, "Long Song chops") == 1, "the new folder is on show");
+      open(e, "Long Song chops"); open(e, "Long Song A02"); check(text(e, vTitle) == "Long Song A02", "a saved chop loads again");
+      go(e, chop::doDrives); fs::remove_all(made); open(e, "SSD"); open(e, "Beats"); open(e, "Old Loops"); open(e, "Long Song"); put(e, chop::pChopMode, 0); }
     // the list the Sample knob steps through
     go(e, chop::doDrives); open(e, "Chop Lab Samples"); check(line(e, "Demo Loop 92") == 1 && line(e, "Card Loop") && line(e, "Long Song") && line(e, "Björk mono"), "the list has the folder on the card, and what was picked elsewhere"); shot(e, "list");
     put(e, chop::pSample, 0); settle(e, 500); check(text(e, vTitle) == "Demo Loop 92", "the knob still picks"); put(e, chop::pSample, (float)line(e, "Card Loop") - 1); settle(e, 700); check(text(e, vTitle) == "Card Loop", "from the list");
