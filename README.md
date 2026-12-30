@@ -41,11 +41,11 @@ A sample finder, analyzer, chopper and sequencer built around the **Akai MPC Liv
 | [Chop-Lab-2.8.0-Android.apk](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.8.0/Chop-Lab-2.8.0-Android.apk) | Android 6.0 or later |
 | [Chop-Lab-2.8.0-Web.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.8.0/Chop-Lab-2.8.0-Web.zip) | Runs in a browser: open index.html (Chrome or Edge) |
 
-### The plugin: 2.7.0
+### The plugin: 2.8.0 for MPC, 2.7.0 for Windows DAWs
 
 | File | For |
 |---|---|
-| [Chop-Lab-2.7.0-MPC.zip](releases/Chop-Lab-2.7.0-MPC.zip) | Every standalone MPC that runs instrument plugins (32-bit and 64-bit), and the MPC desktop software |
+| [Chop-Lab-2.8.0-MPC.zip](releases/Chop-Lab-2.8.0-MPC.zip) | Every standalone MPC that runs instrument plugins (32-bit and 64-bit), and the MPC desktop software |
 | [Chop-Lab-2.7.0-Windows-VST3.zip](releases/Chop-Lab-2.7.0-Windows-VST3.zip) | Windows 64-bit DAWs, VST3 |
 | [Chop-Lab-2.7.0-Windows-CLAP.zip](releases/Chop-Lab-2.7.0-Windows-CLAP.zip) | Windows 64-bit DAWs, CLAP |
 | [Chop-Lab-2.7.0-Windows-VST2.zip](releases/Chop-Lab-2.7.0-Windows-VST2.zip) | Windows 64-bit DAWs, VST2 |
@@ -140,6 +140,8 @@ The code is `web/breaks.js`; `python3 tools/inject-handheld.py` copies it into `
 | ![Song arrangement and audition pads](docs/images/sequencer.png) | |
 
 ## Chop Lab plugin (MPC + CLAP)
+
+![The FLIP page on the MPC: the loop as coloured chops, and the 16 steps they are rearranged into](docs/images/mpc/1-flip.png)
 
 A native sample-chopper instrument built on the same ideas as the app, sharing one C++ engine (`plugins/engine/chop_engine.h`):
 
