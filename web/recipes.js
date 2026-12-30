@@ -62,16 +62,17 @@ const BYID=Object.fromEntries(ALL.map(r=>[r.id,r]));
 
 /* ---------- cooking a recipe ---------- */
 function revPad(p){const sub=sliceBuf(p.buf,p.start,p.end),rv=newBuf(sub.numberOfChannels,sub.length,sub.sampleRate);
- for(let c=0;c<sub.numberOfChannels;c++)rv.copyToChannel(sub.getChannelData(c).slice().reverse(),c);return{...p,buf:rv,start:0,end:rv.duration,name:'R'+p.name,rev:true};}
+ for(let c=0;c<sub.numberOfChannels;c++)rv.copyToChannel(sub.getChannelData(c).slice().reverse(),c);return{...p,buf:rv,start:0,end:rv.duration,name:'R'+p.name,rev:true,base:p.base||p};}
 function cook(rc){if(!S.cur)return toast('Load a sample first: pick one in Find, then Chop.',true);
- pushUndo();RC.hist.push({now:RC.now,stepPitch:S.stepPitch.slice(),ratchet:S.ratchet.slice(),swing:S.drums.swing,keyLock:S.keyLock,sens:$('#sens').value});if(RC.hist.length>20)RC.hist.shift();const r=rng(rc.seed);
+ RC.hist.push({now:RC.now,u:pushUndo(true)});if(RC.hist.length>20)RC.hist.shift();const r=rng(rc.seed);
+ useSet(); // every recipe starts from the audio set in step 1
  // 1. cut
  if(rc.cut==='16'||rc.cut==='32')S.mode=rc.cut;else if(rc.cut==='trans'){S.mode='trans';$('#sens').value=rc.sens/100;}else{S.mode='time';$('#timeDiv').value=rc.cut.slice(4);}
  computeMarkers(true);
  // 2. speed (pad Tune: non-destructive) and reversed chops
- for(const p of S.pads)if(p&&p.kind==='chop')p.user=rc.speed;
+ for(const p of S.pads)if(p&&p.kind==='chop'&&!p.keep)p.user=rc.speed;
  const ids=chopIds().slice(0,16),n=ids.length;
- if(rc.rev&&n>1){const which=rc.rev==='one'?[ids[Math.floor(r()*n)]]:ids.filter(()=>r()<.3);for(const i of which)S.pads[i]=revPad(S.pads[i]);}
+ if(rc.rev&&n>1){const which=rc.rev==='one'?[ids[Math.floor(r()*n)]]:ids.filter(()=>r()<.3);for(const i of which)if(!S.pads[i].keep)S.pads[i]=revPad(S.pads[i]);}
  // 3. pattern: rhythm x order
  const mask=R[rc.rh],hits=[...mask].map((c,i)=>c==='x'?i:-1).filter(i=>i>=0);let order;
  const sh=ids.slice();for(let i=sh.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[sh[i],sh[j]]=[sh[j],sh[i]];}
@@ -105,7 +106,7 @@ box.innerHTML=`<div class="row"><h2>Recipes</h2><span class="mut small">${ALL.le
  <div class="row" style="gap:6px;flex-wrap:wrap"><select id="rcpPack" class="sel" aria-label="Recipe pack"><option value="all">All packs</option>${PACKS.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
   <input id="rcpQ" class="inp" style="flex:1 1 160px" placeholder="Search: chip, sped-up, reverse, swing…" aria-label="Search recipes"><button class="btn" id="rcpFav" aria-pressed="false">★ Starred</button></div>
  <div id="rcpNow" class="mut"></div><div id="rcpList" role="list"></div>
- <span class="mut small">A recipe re-chops the sample and writes the 16-step pattern (locked steps stay). Speed uses pad Tune, so nothing is resampled and Back undoes it.</span>`;
+ <span class="mut small">A recipe re-chops the sample and writes the 16-step pattern (locked steps stay). Speed uses pad Tune, so nothing is resampled. Your audio stays as you set it in step 1, and Back returns to the recipe before.</span>`;
 const presetPanel=$('#presetRow')?.closest('.panel');(presetPanel?.parentElement||$('#v-edit')).insertBefore(box,presetPanel?presetPanel.nextSibling:null);
 $('#rcpPack').value=RC.pack;
 function matches(){const q=RC.q.toLowerCase().trim();return ALL.filter(r=>(RC.pack==='all'||r.pack===RC.pack)&&(!RC.fav||RC.favs.has(r.id))&&(!q||(r.name+' '+r.packName+' '+r.tags).toLowerCase().includes(q)));}
@@ -126,9 +127,9 @@ $('#rcpList').addEventListener('click',e=>{const s=e.target.closest('[data-star]
 $('#rcpList').addEventListener('keydown',e=>{const row=e.target.closest('[data-r]');if(row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();cook(BYID[row.dataset.r]);}});
 $('#rcpGo').onclick=()=>{const pool=(RC.fav&&RC.favs.size?ALL.filter(r=>RC.favs.has(r.id)):ALL).filter(r=>RC.pack==='all'||r.pack===RC.pack).filter(r=>r.id!==RC.now);
  if(!pool.length)return toast('No recipes to pick from. Choose another pack.',true);cook(pool[Math.floor(Math.random()*pool.length)]);};
-$('#rcpBack').onclick=()=>{const h=RC.hist.pop();if(!h)return toast('No earlier recipe to go back to.');$('#sens').value=h.sens;$('#undo').click();
- S.stepPitch=h.stepPitch;S.ratchet=h.ratchet;S.drums.swing=h.swing;S.keyLock=h.keyLock;const sw=$('#swing');if(sw){sw.value=Math.round(h.swing*100);$('#swingV').textContent=sw.value+'%';}
- applyKeyLock();RC.now=h.now;renderAll();rcpRender();};
+$('#rcpBack').onclick=()=>{const h=RC.hist.pop();if(!h)return toast('No earlier recipe to go back to.');
+ if(!S.cur||h.u.c.set!==S.cur.set){RC.hist=[];return toast('The audio changed after that recipe, so there is nothing to go back to. Your edit is kept.');}
+ pushUndo(true);restoreAudio(h.u);restoreChops(h.u,true);RC.now=h.now;renderAll();rcpRender();};
 rcpRender();
 window.__recipes={ALL,PACKS,cook,BYID};
 }

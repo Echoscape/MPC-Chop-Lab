@@ -95,14 +95,14 @@ function goScreen(i){H.scr=wrap(i,SCREENS.length);H.help=false;
     if(T.playing&&!keep)stop();curTab=t;if(t==='drums')renderDrums();if(t==='sequencer')renderSong();if(t==='export')renderTree();}
   draw();}
 function playToggle(){const s=screen();if(T.playing)return stop();
-  if(s==='song')start('song');else if(s==='drum')start(S.cur?'master':'drums');else if(S.cur)start(S.pads.some(Boolean)?'master':'pattern');
+  if(s==='song')start('song');else if(s==='drum')startDrums();else if(S.cur)start(S.pads.some(Boolean)?'master':'pattern');
   else toast('Load a sample first: L2 for LOAD.');}
 function hitHH(gi){if(!padOf(gi))return;hitPad(gi,false);
   if(H.rec&&T.playing&&(T.kind==='pattern'||T.kind==='master')){
     let s=nowStep();if(s>=0&&ctx){const ahead=(T.next-ctx.currentTime)/sd();if(ahead%1<.5)s=(s+1)%16;}   // nearest 16th
     S.pattern[s%16]=gi;renderSteps();}}
 function cycleMode(d){if(!S.cur)return;const ms=MODES.map(m=>m[0]).filter(m=>m!=='manual');const i=ms.indexOf(S.mode);pushUndo();S.mode=ms[wrap((i<0?0:i)+d,ms.length)];computeMarkers(true);defaultPattern();renderAll();toast('Chop by '+MODES.find(m=>m[0]===S.mode)[1]);}
-function chopSlot(d){syncChop();S.chopSlot=wrap(S.chopSlot+d,8);S.pattern=(S.chopBank[S.chopSlot]||Array(16).fill(-1)).slice();renderSteps();toast('Chop pattern P'+(S.chopSlot+1));}
+function chopSlot(d){loadChop(wrap(S.chopSlot+d,8));toast('Chop pattern P'+(S.chopSlot+1));}
 function drumSlot(d){syncDrum();S.drumSlot=wrap(S.drumSlot+d,8);loadDrumSlot(S.drumBank[S.drumSlot]);if(!S.drumBank[S.drumSlot])syncDrum();renderDrums();toast('Drum pattern P'+(S.drumSlot+1));}
 function setTempo(v){S.tempo=clamp(Math.round(v),40,300);$('#tempo').value=S.tempo.toFixed(2);if(T.playing&&S.drums.against==='loop'&&(T.kind==='drums'||T.kind==='master'))start(T.kind);}
 const FLIPS=[['roll','Roll'],['drift','Drift'],['space','Space'],['bounce','Bounce']];
