@@ -57,8 +57,8 @@ function goAdjust(dir){const el=document.querySelector('.gpf');if(!el)return;
  else if(el.tagName==='INPUT'&&(el.type==='range'||el.type==='number')){const st=+el.step||1,span=(+el.max||100)-(+el.min||0);const step=el.type==='range'?Math.max(st,span/50):st*(el.id==='tempo'?100:1);
   el.value=Math.min(+el.max||1e9,Math.max(+el.min||-1e9,+el.value+dir*step));el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}
  else return;goRumble(.1);}
-function goTab(d){const t=['find','edit','drums','sequencer','export'];showTab(t[(t.indexOf(curTab)+d+t.length)%t.length]);goHud();if(GO.mode==='nav')goFocus(goFocusables()[0]);}
-function goBank(d){S.bank=(S.bank+d+8)%8;renderBanks();renderPads();goHud();goRumble(.2);}
+function goTab(d){const t=TABS;showTab(t[(t.indexOf(curTab)+d+t.length)%t.length]);goHud();if(GO.mode==='nav')goFocus(goFocusables()[0]);}
+function goBank(d){if(curTab==='breaks'){window.__brk?.page(d);return goRumble(.2);}S.bank=(S.bank+d+8)%8;renderBanks();renderPads();goHud();goRumble(.2);}
 function goPadDown(k,vel){const gi=S.bank*16+goPadNo(k)-1;held.add(gi);hitPad(gi,curTab==='sequencer',vel);goRumble(.15+.35*(vel??.8));}
 function goPadUp(k){const gi=S.bank*16+goPadNo(k)-1;held.delete(gi);releasePad(gi);}
 function goPress(b){                                     // button b went down
