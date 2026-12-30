@@ -31,17 +31,26 @@ A sample finder, analyzer, chopper and sequencer built around the **Akai MPC Liv
 
 ## Download
 
-### Chop Lab 2.0.0: one zip per platform
+### The app: 2.7.1
 
 | File | For |
 |---|---|
-| [Chop-Lab-2.0.0-MPC-Gen1.zip](releases/Chop-Lab-2.0.0-MPC-Gen1.zip) | MPC standalone, 32-bit models (Live, Live II, One, X, Key 61, Force) |
-| [Chop-Lab-2.0.0-MPC-Gen2.zip](releases/Chop-Lab-2.0.0-MPC-Gen2.zip) | MPC standalone, 64-bit models (Live 3, One gen2 and newer) |
-| [Chop-Lab-2.0.0-Windows-VST3.zip](releases/Chop-Lab-2.0.0-Windows-VST3.zip) | Windows 64-bit DAWs, VST3 |
-| [Chop-Lab-2.0.0-Windows-CLAP.zip](releases/Chop-Lab-2.0.0-Windows-CLAP.zip) | Windows 64-bit DAWs, CLAP |
+| [Chop-Lab-2.7.1-Windows.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.7.1/Chop-Lab-2.7.1-Windows.zip) | Windows 10/11 (installer inside) |
+| [Chop-Lab-Handheld-2.7.1-Windows-LegionGoS.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.7.1/Chop-Lab-Handheld-2.7.1-Windows-LegionGoS.zip) | Lenovo Legion Go S and other Windows handhelds |
+| [Chop-Lab-2.7.1-Android.apk](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.7.1/Chop-Lab-2.7.1-Android.apk) | Android 6.0 or later |
+| [Chop-Lab-2.7.1-Web.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.7.1/Chop-Lab-2.7.1-Web.zip) | Runs in a browser: open index.html (Chrome or Edge) |
 
-Each zip has an INSTALL.txt. Not sure which MPC zip you need? Install from the ECHOSCAPE Plugin Store, which works on every model.
-The Windows versions use your DAW's standard parameter controls (no custom screen).
+### The plugin: 2.7.0
+
+| File | For |
+|---|---|
+| [Chop-Lab-2.7.0-MPC.zip](releases/Chop-Lab-2.7.0-MPC.zip) | Every standalone MPC that runs instrument plugins (32-bit and 64-bit), and the MPC desktop software |
+| [Chop-Lab-2.7.0-Windows-VST3.zip](releases/Chop-Lab-2.7.0-Windows-VST3.zip) | Windows 64-bit DAWs, VST3 |
+| [Chop-Lab-2.7.0-Windows-CLAP.zip](releases/Chop-Lab-2.7.0-Windows-CLAP.zip) | Windows 64-bit DAWs, CLAP |
+| [Chop-Lab-2.7.0-Windows-VST2.zip](releases/Chop-Lab-2.7.0-Windows-VST2.zip) | Windows 64-bit DAWs, VST2 |
+
+Each plugin zip has an INSTALL.txt. You can also install the MPC plugin from the ECHOSCAPE Plugin Store.
+The Windows plugins use your DAW's standard parameter controls (no custom screen).
 
 ## Handheld mode (Android 2.3): ANBERNIC RG Rotate
 
@@ -68,7 +77,7 @@ GitHub builds it: every push to `android/` or `web/index.html` runs the **Androi
 
 ## Handheld mode (Windows 2.5): Lenovo Legion Go S
 
-**Chop Lab Handheld** is a Windows build for the Legion Go S that opens full screen in touch + controller mode: the full Chop Lab layout with touch-sized controls, and the built-in controller playing the pads. Each pad shows the button that plays it. **Download:** [Chop-Lab-Handheld-2.5.0-Windows-LegionGoS.zip](releases/Chop-Lab-Handheld-2.5.0-Windows-LegionGoS.zip) (unzip and run the installer; Windows may show "Windows protected your PC": choose More info → Run anyway). Build it with `desktop/build_handheld.sh` (makes `ChopLab-Handheld-LegionGoS-Setup-<version>.exe`). The mode is in the web app too: the controller button in the top bar, `?handheld=1`, or it switches on when a controller connects on a wide screen. It steps aside while the compact RG Rotate mode is on. Source: `web/handheld-go.js`, copied into `web/index.html` by `tools/inject-handheld.py`.
+**Chop Lab Handheld** is a Windows build for the Legion Go S that opens full screen in touch + controller mode: the full Chop Lab layout with touch-sized controls, and the built-in controller playing the pads. Each pad shows the button that plays it. **Download:** [Chop-Lab-Handheld-2.7.1-Windows-LegionGoS.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.7.1/Chop-Lab-Handheld-2.7.1-Windows-LegionGoS.zip) (unzip and run the installer; Windows may show "Windows protected your PC": choose More info → Run anyway). Build it with `desktop/build_handheld.sh` (makes `ChopLab-Handheld-LegionGoS-Setup-<version>.exe`). The mode is in the web app too: the controller button in the top bar, `?handheld=1`, or it switches on when a controller connects on a wide screen. It steps aside while the compact RG Rotate mode is on. Source: `web/handheld-go.js`, copied into `web/index.html` by `tools/inject-handheld.py`.
 
 | Pad mode (default) | |
 |---|---|
