@@ -200,7 +200,7 @@ function keySong(code,dir,repeat){
   else if(repeat&&code!==K.A&&code!==K.B)return;
   else if(code===K.A)cell[lane]=cell[lane]>=7?-1:cell[lane]+1;
   else if(code===K.B)cell[lane]=cell[lane]<=-1?7:cell[lane]-1;
-  else if(code===K.X){if(H.sb>0){cell.chop=S.arr[H.sb-1].chop;cell.drum=S.arr[H.sb-1].drum;}}
+  else if(code===K.X){if(H.sb>0){cell.chop=S.arr[H.sb-1].chop;cell.drum=S.arr[H.sb-1].drum;cell.brk=S.arr[H.sb-1].brk;}}
   else if(code===K.Y)cell[lane]=-1;
   renderSong();}
 

@@ -19,6 +19,7 @@ A sample finder, analyzer, chopper and sequencer built around the **Akai MPC Liv
 - **Arrangement** grid for song mode
 - **FX tab:** every effect in one place, on the selected pad, a whole bank, the selection or the whole sample, with preview, print and undo. **Spectral** (tilt, gate, wash, freeze), **Granular** (grain size, density, spray, pitch), quick reverse / fade / gate, and the chain: stutter, glitch, bitcrush, reverse, saturation/distortion, delay, reverb
 - **Your own drum sounds:** import a sound for any drum row (＋ on the row, or drop a file on it) or a whole kit sorted by file name. They take pitch, level and inserts, export with the drum program, and are kept for next time. Up to 10 seconds each
+- **Breaks:** a third channel for drum breaks. Load one, chop it, and layer it with the drum machine and the chops (see [Drum breaks](#drum-breaks))
 - **Drum machine:** 10 genres · **Sequencer + song mode**. Shares tempo with the chop page; “Play against” uses a single phase-locked loop source (no stacking)
 - **Export:** WAV chops, MPC drum programs (.xpm), MIDI sequences, expansion pack (.xpn, experimental)
 
@@ -103,6 +104,21 @@ Chop Lab doesn't scrape or bulk-download either site: you browse and download yo
 - **Edit a chop's start.** Select a pad: its start time is now editable. Type seconds (`12.345`) or minutes:seconds (`0:12.345`), or nudge it with **−1s / +1s** and the fine **‹ ›** buttons. The fine step can be 1 ms, 10 ms, 50 ms or a 1/16 note at the current tempo. Hold a nudge button to repeat; each nudge plays the chop. The chop before it ends where this one now starts, and a start can't pass the chops either side. Arrow keys in the start box nudge too (Shift for 1 s).
 - **Recipes: 2,100 ways to flip a sample** in 21 packs (Sped-up Soul, Boom Bap, Dilla Drunk, Lo-fi Tape, Trap Bounce, Drill Slides, PlugnB, Future R&B, Hyperpop Glitch, Slushwave, K-pop Hooks, Jersey Club, Footwork Juke, UK Garage, House Stabs, Halftime, Stutter & Roll, Vocal Chop Hooks, Drumless Loop, Chiptune Arp, Reverse & Rise). A recipe sets the cut, rhythm, chop order, per-step pitch (arps follow the sample's major or minor key), ratchets, reversed chops, speed, swing and key lock. **Surprise me** cooks a random recipe from the chosen pack; star the ones you like. Speed uses pad Tune, so nothing is resampled and **Back** undoes a recipe completely. Locked steps are left alone.
 - **2.7.1 fix:** recipes that cut on transients now use their own sensitivity. In 2.7 they always cut at maximum, so those recipes sound different now.
+
+## Drum breaks
+
+The **Breaks** page is a third channel next to the chops and the drum machine, with its own level, mute and solo.
+
+![Breaks: a break cut into slices, with presets and a step sequencer](docs/images/breaks.png)
+
+- **Load:** import a file, drop one on the page, press **Break →** on any library sound, take the drums out of the loaded sample, or start from one of 8 built-in breaks (made by the app's own drum synth). Long files open on two bars; **Pick a part** lets you drag across the part you want.
+- **Cut** by hits, beats, 1/8, 1/16, 16 or 32 equal slices, or by hand (up to 64). Drag a cut line to move it. Each slice is labelled kick, snare, hat or other; change the label under *Sounds like* if it guessed wrong.
+- **18 presets** that work from those labels, so they fit any break: As played, Boom bap, Dusty shuffle, Funk pocket, Jungle roll, Two-step D&B, UK garage, Jersey club, Footwork, Trap halftime, Drill, PlugnB bounce, Slushwave, Hyperpop stutter, K-pop drive, Reverse pull, and two with fills. Tap a preset again for a variation.
+- **Sequence:** 1, 2 or 4 bars in 8 saved patterns. Place, roll, reverse, pitch, soften or erase steps; **New flip** and **New fill** deal new ones, **Back** undoes. **Place on song** puts the pattern on the Breaks row of the arrangement.
+- **Sound:** match the tempo by speed or by spacing the slices (pitch kept), pitch, slice length, original groove, low cut (to leave room for the drum machine's kick), high cut, drive.
+- **Export:** a drum program of the slices (one mute group), each pattern as a finished loop, and MIDI.
+
+The code is `web/breaks.js`; `python3 tools/inject-handheld.py` copies it into `web/index.html`, and `node tools/test-breaks.cjs` tests it (needs Playwright). The compact RG Rotate layout has no Breaks page, but plays a break loaded in the touch layout.
 
 ## Screenshots
 
