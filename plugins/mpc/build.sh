@@ -8,7 +8,8 @@ OUT="build/ECHOSCAPE - VST - Chop Lab"
 FL="-std=c++17 -O2 -fPIC -shared -fvisibility=hidden -fvisibility-inlines-hidden -ffunction-sections -fdata-sections -Iframework -I../engine"
 ARM="-Wl,--gc-sections -Wl,-s -Wl,--version-script=exports.map"
 mkdir -p "$OUT/VST/windows-intel64" "$OUT/Plugin Skins/browser_images" "$OUT/Content/Samples"
-$ZIG c++ -target arm-linux-gnueabihf.2.31 -mcpu=cortex_a17 $FL $ARM -o "$OUT/VST/chop-lab-arm32.so" ChopLab.cpp
+# 64-bit file numbers: without them a 32-bit build skips samples on a drive whose file numbers are large
+$ZIG c++ -target arm-linux-gnueabihf.2.31 -mcpu=cortex_a17 -D_FILE_OFFSET_BITS=64 $FL $ARM -o "$OUT/VST/chop-lab-arm32.so" ChopLab.cpp
 $ZIG c++ -target aarch64-linux-gnu.2.31   -mcpu=cortex_a55 $FL $ARM -o "$OUT/VST/chop-lab-arm64.so" ChopLab.cpp
 # MPC desktop software (Windows, macOS)
 $ZIG c++ -target x86_64-windows-gnu $FL -o "$OUT/VST/windows-intel64/chop-lab.dll" ChopLab.cpp
