@@ -33,14 +33,14 @@ A sample finder, analyzer, chopper and sequencer built around the **Akai MPC Liv
 
 ## Download
 
-### The app: 2.8.0
+### The app: 2.9.0
 
 | File | For |
 |---|---|
-| [Chop-Lab-2.8.0-Windows.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.8.0/Chop-Lab-2.8.0-Windows.zip) | Windows 10/11 (installer inside) |
-| [Chop-Lab-Handheld-2.8.0-Windows-LegionGoS.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.8.0/Chop-Lab-Handheld-2.8.0-Windows-LegionGoS.zip) | Lenovo Legion Go S and other Windows handhelds |
-| [Chop-Lab-2.8.0-Android.apk](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.8.0/Chop-Lab-2.8.0-Android.apk) | Android 6.0 or later |
-| [Chop-Lab-2.8.0-Web.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.8.0/Chop-Lab-2.8.0-Web.zip) | Runs in a browser: open index.html (Chrome or Edge) |
+| [Chop-Lab-2.9.0-Windows.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.9.0/Chop-Lab-2.9.0-Windows.zip) | Windows 10/11 (installer inside) |
+| [Chop-Lab-Handheld-2.9.0-Windows-LegionGoS.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.9.0/Chop-Lab-Handheld-2.9.0-Windows-LegionGoS.zip) | Lenovo Legion Go S and other Windows handhelds |
+| [Chop-Lab-2.9.0-Android.apk](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.9.0/Chop-Lab-2.9.0-Android.apk) | Android 6.0 or later |
+| [Chop-Lab-2.9.0-Web.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.9.0/Chop-Lab-2.9.0-Web.zip) | Runs in a browser: open index.html (Chrome or Edge) |
 
 ### The plugin: 2.8.0 for MPC, 2.7.0 for Windows DAWs
 
