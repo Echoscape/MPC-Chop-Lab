@@ -21,7 +21,7 @@ A sample finder, analyzer, chopper and sequencer built around the **Akai MPC Liv
 - **Your own drum sounds:** import a sound for any drum row (＋ on the row, or drop a file on it) or a whole kit sorted by file name. They take pitch, level and inserts, export with the drum program, and are kept for next time. Up to 10 seconds each
 - **Breaks:** a third channel for drum breaks. Load one, chop it, and layer it with the drum machine and the chops (see [Drum breaks](#drum-breaks))
 - **Drum machine:** 10 genres · **Sequencer + song mode**. Shares tempo with the chop page; “Play against” uses a single phase-locked loop source (no stacking)
-- **Export:** WAV chops, MPC drum programs (.xpm), MIDI sequences, expansion pack (.xpn, experimental)
+- **Export:** WAV chops, MPC drum programs (.xpm), MIDI of every chop and drum pattern and of the song, expansion pack (.xpn, experimental)
 
 ### Audio engine (recent fixes)
 - Library preview, pad voices and the “against = loop” sample are all tracked and stopped together.

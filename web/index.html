@@ -435,7 +435,7 @@ h2,h3{margin:0;font:600 16px 'Space Grotesk',sans-serif}h3{font-size:15px}
     <label class="opt"><input type="checkbox" id="xProg" checked><span><b>Drum program of your chops</b> <span class="mono small" style="color:var(--cy)">.xpm</span><br><span class="mut small">All assigned pads in banks A–H, with tuning and level.</span></span></label>
     <label class="opt"><input type="checkbox" id="xDm" checked><span><b>Drum machine kit + program</b> <span class="mono small" style="color:var(--cy)">.xpm</span><br><span class="mut small">The 9 drum sounds, your own included, as WAVs on pads 1–9.</span></span></label>
     <label class="opt"><input type="checkbox" id="xBrk" checked><span><b>Drum break</b> <span class="mono small" style="color:var(--cy)">.xpm .wav .mid</span><br><span class="mut small">When a break is loaded on the Breaks page: its slices as a program, each pattern as a loop, and MIDI that plays the slices.</span></span></label>
-    <label class="opt"><input type="checkbox" id="xMidi" checked><span><b>Sequences and song</b> <span class="mono small" style="color:var(--cy)">.mid</span><br><span class="mut small">Track 1 plays the chop program, track 2 the drum machine kit. Load the programs, then import the MIDI on your MPC.</span></span></label>
+    <label class="opt"><input type="checkbox" id="xMidi" checked><span><b>Sequences and song</b> <span class="mono small" style="color:var(--cy)">.mid</span><br><span class="mut small">Each chop and drum pattern, and the whole song: track 1 plays the chop program, track 2 the drum machine kit. Load the programs, then import the MIDI on your MPC.</span></span></label>
     <label class="opt"><input type="checkbox" id="xXpn"><span><b>Expansion pack</b> <span class="mono small" style="color:var(--cy)">.xpn</span> <span class="small" style="color:#F5C451">experimental</span><br><span class="mut small">Programs + samples + cover in an installable pack.</span></span></label>
     <div class="row" id="xpnOpts" style="padding-left:34px"><label class="row small">Cover art <input type="file" id="cover" accept="image/*"></label><label class="stack small" style="gap:2px">Manufacturer <input id="manu" class="inp" value="ECHOSCAPE"></label></div>
     <p class="mut small" style="margin:0">.xpj project files aren't made yet: Akai doesn't publish the format. Send me a small .xpj saved on your MPC and I can match it.</p>
@@ -506,8 +506,7 @@ const S={lib:[],cur:null,markers:[],mode:'16',sel:null,selMode:false,pads:Array(
  drums:{genre:'Hyperpop',pat:0,grid:[],ratch:Array.from({length:9},()=>Array(16).fill(1)),follow:true,swing:.54,mix:.5,against:'loop',kit:0,
   snd:Array(9).fill(0),pitch:Array(9).fill(0),lvl:Array(9).fill(1),own:Array.from({length:9},()=>[]), // snd 0-2: built in, 3+: own[row][snd-3]
   fx:Array.from({length:9},()=>[{type:'none',amt:40},{type:'none',amt:40}])},
- seqs:Array.from({length:8},(_,i)=>({name:['Intro','Verse','Hook','Verse 2','Bridge','Hook flip','Outro','Drums only'][i],bars:i===1||i===3?2:1,ev:[]})),selSeq:0,
- song:[{q:0,r:1},{q:1,r:2},{q:2,r:2}],rec:false,nr:false,full:false,
+ rec:false,nr:false,full:false,
  fx:{target:'pad',seed:7,delay:{on:false,time:.75,fb:.42,mix:.25},reverb:{on:false,size:.7,decay:2.4,mix:.18},crush:{on:false,bits:8,rate:11025,mix:.6},sat:{on:false,drive:6,tone:2800,mode:'tape',mix:1},glitch:{on:false,density:.35,slice:.125,random:.5},stutter:{on:false,rate:.25,gate:.7,len:1},reverse:{on:false,region:'whole',fade:12}},
  lastFx:null};
 
@@ -1183,8 +1182,7 @@ $('#dSend').onclick=()=>{syncDrum();const i=S.arr.findIndex(c=>c.drum<0);const a
 const T={playing:false,kind:null,step:0,abs:0,next:0,timer:null,len:16,t0:0,song:null};
 const sd=()=>60/S.tempo/4;
 function start(kind){ac();stop(true);stopPreview();T.kind=kind;T.playing=true;T.step=0;T.abs=0;T.next=ctx.currentTime+.08;T.t0=T.next;
- if(kind==='seq')T.len=S.seqs[S.selSeq].bars*16;
- else if(kind==='song')T.len=S.arr.length*16;
+ if(kind==='song')T.len=S.arr.length*16;
  else T.len=16;
  // master / drums: one continuous against-loop when requested
  if((kind==='drums'||kind==='master')&&S.drums.against==='loop'&&S.cur)startAgainstLoop();
@@ -1203,10 +1201,10 @@ function sched(step,t,sw=0){const k=T.kind,s16=step%16,abs=T.abs,bk=window.__brk
  if(k==='drums'||k==='master'||(k==='break'&&bk.B.withDrums)){S.drums.grid.forEach((row,r)=>{if(row[s16])drumHits(r,s16,t);});
   if(k==='drums'&&S.drums.against==='chops')playChopStep(s16,t);}
  if(k==='break'&&bk.B.withChops)playChopStep(s16,t);
- if(k==='seq'||k==='song'){if(k==='song'){const bar=Math.floor(T.abs/16)%S.arr.length,cell=S.arr[bar];bk?.songStep(bar,s16,t,sw);
+ if(k==='song'){const bar=Math.floor(T.abs/16)%S.arr.length,cell=S.arr[bar];bk?.songStep(bar,s16,t,sw);
   if(cell.chop>=0){const pat=S.chopBank[cell.chop];if(pat)playChopStep(s16,t,pat);}
   if(cell.drum>=0){const slot=S.drumBank[cell.drum];const g=slot&&slot.grid?slot.grid:slot;const rc=slot&&slot.ratch;if(g&&g.forEach)g.forEach((row,r)=>{if(row[s16])drumHits(r,s16,t,g,rc);});}
- }else{let q=S.seqs[S.selSeq],st=step;for(const ev of q.ev)if(ev.s===st){if(ev.k==='p')playPad(ev.i,t,ev.v);else drumVoice(ev.i,t,ctx,drumBus,ev.v??1);}}}
+ }
  const delay=Math.max(0,(t-ctx.currentTime)*1000);setTimeout(()=>showStep(step,s16,k,abs),delay);}
 function showStep(step,s16,k,abs){if(!T.playing)return;
  if(curTab==='breaks')window.__brk.show(abs);
@@ -1268,10 +1266,21 @@ const padNote=i=>(i+36)%128;
 function xpm(name,list){let ins='',pnm='';for(let i=0;i<128;i++){const f=list[i];pnm+=`      <PadNote number="${i+1}">\n        <Note>${padNote(i)}</Note>\n      </PadNote>\n`;
  ins+=`      <Instrument number="${i+1}">\n        <Volume>1.000000</Volume>\n        <Pan>0.500000</Pan>\n        <OneShot>${f&&!f.oneShot?'False':'True'}</OneShot>\n        <MuteGroup>${f?.mute||0}</MuteGroup>\n        <Layers>\n          <Layer number="1">\n            <Active>${f?'True':'False'}</Active>\n            <Volume>${f?f.gain.toFixed(6):'1.000000'}</Volume>\n            <Pan>0.500000</Pan>\n            <Pitch>0.000000</Pitch>\n            <TuneCoarse>${f?f.tune:0}</TuneCoarse>\n            <TuneFine>0</TuneFine>\n            <SampleName>${f?esc(f.sample):''}</SampleName>\n            <SampleFile></SampleFile>\n            <SliceIndex>128</SliceIndex>\n            <Direction>0</Direction>\n            <Offset>0</Offset>\n            <SliceStart>0</SliceStart>\n            <SliceEnd>${f?f.frames:0}</SliceEnd>\n            <SliceLoopStart>0</SliceLoopStart>\n            <SliceLoop>0</SliceLoop>\n          </Layer>\n        </Layers>\n      </Instrument>\n`;}
  return `<?xml version="1.0" encoding="UTF-8"?>\n<MPCVObject>\n  <Version>\n    <File_Version>2.1</File_Version>\n    <Application>MPC-V</Application>\n    <Application_Version>2.11.0</Application_Version>\n    <Platform>Linux</Platform>\n  </Version>\n  <Program type="Drum">\n    <ProgramName>${esc(name)}</ProgramName>\n    <Instruments>\n${ins}    </Instruments>\n    <PadNoteMap>\n${pnm}    </PadNoteMap>\n  </Program>\n</MPCVObject>\n`;}
-function midiFile(tracks,bpm){const PPQ=96,str=s=>[...s].map(c=>c.charCodeAt(0)&127),u32=v=>[(v>>>24)&255,(v>>>16)&255,(v>>>8)&255,v&255],u16=v=>[(v>>8)&255,v&255],vlq=v=>{const a=[v&127];while(v>>=7)a.unshift((v&127)|128);return a;};
+// len (ticks): where every track ends, so a pattern stays a whole number of bars
+function midiFile(tracks,bpm,len){const PPQ=96,str=s=>[...s].map(c=>c.charCodeAt(0)&127),u32=v=>[(v>>>24)&255,(v>>>16)&255,(v>>>8)&255,v&255],u16=v=>[(v>>8)&255,v&255],vlq=v=>{const a=[v&127];while(v>>=7)a.unshift((v&127)|128);return a;};
  const out=[...str('MThd'),...u32(6),...u16(1),...u16(tracks.length+1),...u16(PPQ)],us=Math.round(6e7/bpm),tt=[0,0xFF,0x51,3,(us>>16)&255,(us>>8)&255,us&255,0,0xFF,0x58,4,4,2,24,8,0,0xFF,0x2F,0];out.push(...str('MTrk'),...u32(tt.length),...tt);
- for(const tr of tracks){const ev=[];for(const n of tr.notes){ev.push([n.t+n.d,0x80,n.n,0,1]);ev.push([n.t,0x90,n.n,n.v,0]);}ev.sort((a,b)=>a[0]-b[0]||b[4]-a[4]);const nm=str(tr.name),d=[0,0xFF,0x03,...vlq(nm.length),...nm];let last=0;for(const e of ev){d.push(...vlq(e[0]-last),e[1],e[2],e[3]);last=e[0];}d.push(0,0xFF,0x2F,0);out.push(...str('MTrk'),...u32(d.length),...d);}
+ for(const tr of tracks){const ev=[],nx={};for(const n of [...tr.notes].sort((a,b)=>b.t-a.t)){const lim=Math.min(nx[n.n]??1e9,len??1e9);if(n.t>=lim)continue;nx[n.n]=n.t;ev.push([Math.min(n.t+n.d,lim),0x80,n.n,0,1]);ev.push([n.t,0x90,n.n,n.v,0]);}ev.sort((a,b)=>a[0]-b[0]||b[4]-a[4]);const nm=str(tr.name),d=[0,0xFF,0x03,...vlq(nm.length),...nm];let last=0;for(const e of ev){d.push(...vlq(e[0]-last),e[1],e[2],e[3]);last=e[0];}d.push(...vlq(Math.max(0,(len??last)-last)),0xFF,0x2F,0);out.push(...str('MTrk'),...u32(d.length),...d);}
  return new Uint8Array(out);}
+/* MIDI of the chop and drum patterns (24 ticks a step), timed as they play. Rolls of a chop pattern belong to the Chop page; the song plays saved patterns without them, and so does Song.mid. */
+const swTick=i=>i%2?Math.round((S.drums.swing-.5)*48):0;
+const rollNotes=(i,off,r,n)=>Array.from({length:r},(_,k)=>({t:(off+i)*24+swTick(i)+Math.round(k*24/r),n:padNote(n),v:100,d:Math.max(2,Math.round(24/r)-2)}));
+function chopNotes(slot,off=0,rolls=slot===S.chopSlot){return(S.chopBank[slot]||[]).flatMap((p,i)=>p>=0&&S.pads[p]?rollNotes(i,off,rolls?Math.max(1,S.ratchet[i]|0):1,p):[]);}
+function drumNotes(slot,off=0){const s=S.drumBank[slot];return(s?.grid||[]).flatMap((row,r)=>row.flatMap((on,i)=>on?rollNotes(i,off,Math.max(1,s.ratch?.[r]?.[i]|0),r):[]));}
+const songBars=()=>S.arr.reduce((n,c,i)=>c.chop>=0&&chopNotes(c.chop).length||c.drum>=0&&drumNotes(c.drum).length||c.brk>=0&&window.__brk?.B.bank[c.brk]?i+1:n,0);
+function midiParts(){syncChop();syncDrum();const out=[],one=(f,name,notes)=>{if(notes.length)out.push({f,len:384,tracks:[{name,notes}]});};
+ for(let k=0;k<8;k++)one('Chops_P'+(k+1),'Chops',chopNotes(k));for(let k=0;k<8;k++)one('Drums_P'+(k+1),'Drum Machine',drumNotes(k));
+ const ch=S.arr.flatMap((c,b)=>c.chop>=0?chopNotes(c.chop,b*16,false):[]),dr=S.arr.flatMap((c,b)=>c.drum>=0?drumNotes(c.drum,b*16):[]);
+ if(ch.length||dr.length)out.push({f:'Song',len:songBars()*384,tracks:[{name:'Chops',notes:ch},{name:'Drum Machine',notes:dr}]});return out;}
 const slug=s=>(s||'Sample').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,18)||'Sample';
 async function padAudio(p,bake,norm){let b=sliceBuf(p.buf,p.start,p.end);const t=tuneOf(p);if(bake&&t){const r=Math.pow(2,t/12),oc=new OfflineAudioContext(b.numberOfChannels,Math.ceil(b.length/r),b.sampleRate),s=oc.createBufferSource();s.buffer=b;s.playbackRate.value=r;s.connect(oc.destination);s.start();b=await oc.startRendering();}
  if(norm){let pk=0;for(let c=0;c<b.numberOfChannels;c++)for(const v of b.getChannelData(c))pk=Math.max(pk,Math.abs(v));if(pk>0)for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=.98/pk;}}return b;}
@@ -1281,22 +1290,21 @@ function coverJpg(){return new Promise(res=>{const f=$('#cover').files[0],cv=doc
  function f0(){g.fillStyle='#0E0F12';g.fillRect(0,0,600,600);g.fillStyle='#FF4FB0';g.fillRect(40,420,120,120);g.fillStyle='#4FD6FF';g.fillRect(180,420,120,120);g.fillStyle='#E9E9EE';g.font='700 54px "Space Grotesk",sans-serif';g.fillText($('#projName').value.slice(0,18),40,120);g.font='600 28px Inter,sans-serif';g.fillStyle='#9AA0AD';g.fillText($('#manu').value,40,170);}});}
 function plan(){const o={wav:$('#xWav').checked,prog:$('#xProg').checked,dm:$('#xDm').checked,midi:$('#xMidi').checked,xpn:$('#xXpn').checked,brk:$('#xBrk').checked&&!!window.__brk?.loaded(),bake:$('#xBake').checked,norm:$('#xNorm').checked,bits:+$('#bits').value};
  const base=slug($('#projName').value),bpm=String(Math.round(S.cur?.bpm||S.tempo)).padStart(3,'0'),k=S.cur?NOTES[S.cur.key.tonic].replace('#','s')+(S.cur.key.mode==='min'?'m':''):'X';const used=S.pads.map((p,i)=>p?i:-1).filter(i=>i>=0);
- const names=used.map(i=>S.pads[i].kind==='kit'?`${base}_KIT_${slug(S.pads[i].name)}_${padId(i)}`:`${base}_${bpm}_${k}_${padId(i)}`);const seqs=S.seqs.map((q,i)=>({q,i})).filter(x=>x.q.ev.length);return{o,base,used,names,seqs};}
+ const names=used.map(i=>S.pads[i].kind==='kit'?`${base}_KIT_${slug(S.pads[i].name)}_${padId(i)}`:`${base}_${bpm}_${k}_${padId(i)}`);const seqs=o.midi?midiParts():[];return{o,base,used,names,seqs};}
 function renderTree(){const{o,base,used,names,seqs}=plan();const L=[base+'/'];if(o.prog&&used.length)L.push('├─ '+base+'_Chops.xpm');if(o.dm)L.push('├─ '+base+'_DrumMachine.xpm','├─ DrumMachine_*.wav (9)');if((o.wav||o.prog)&&used.length){L.push('├─ '+names[0]+'.wav');if(names.length>1)L.push('├─ … '+(names.length-1)+' more WAVs');}
- if(o.midi&&seqs.length){L.push('├─ Sequences/');seqs.forEach(s=>L.push('│  ├─ '+String(s.i+1).padStart(2,'0')+'_'+slug(s.q.name)+'.mid'));L.push('│  └─ Song.mid');}if(o.brk)L.push(...window.__brk.treeOf(base,o));if(o.xpn)L.push('├─ '+base+'.xpn');L.push('└─ README.txt');$('#tree').textContent=L.join('\n');
- $('#expSummary').textContent=used.length+' pads with audio · '+seqs.length+' sequences with notes';}
+ if(seqs.length){L.push('├─ Sequences/');seqs.forEach((s,i)=>L.push((i<seqs.length-1?'│  ├─ ':'│  └─ ')+s.f+'.mid'));}if(o.brk)L.push(...window.__brk.treeOf(base,o));if(o.xpn)L.push('├─ '+base+'.xpn');L.push('└─ README.txt');$('#tree').textContent=L.join('\n');
+ $('#expSummary').textContent=used.length+' pads with audio · '+(o.midi?(n=>n+' pattern'+(n===1?'':'s'))(seqs.filter(s=>s.f!=='Song').length)+' as MIDI':'MIDI off');}
 $('#v-export').addEventListener('change',renderTree);$('#projName').addEventListener('input',renderTree);
 $('#expBtn').onclick=async()=>{const{o,base,used,names,seqs}=plan();if(!used.length&&!o.dm&&!o.brk)return toast('Nothing to export yet: chop a sample first.',true);$('#expBtn').disabled=true;$('#expBtn').textContent='Building…';
  try{const files=[],add=(n,d)=>files.push({name:base+'/'+n,data:typeof d==='string'?new TextEncoder().encode(d):d}),xpnFiles=[];const list=Array(128).fill(null);
-  for(let j=0;j<used.length;j++){const i=used[j],p=S.pads[i],b=await padAudio(p,o.bake,o.norm),w=wav(b,o.bits);if(o.wav||o.prog){add(names[j]+'.wav',w);xpnFiles.push({name:names[j]+'.wav',data:w});}list[i]={sample:names[j],tune:o.bake?0:tuneOf(p),gain:p.gain,oneShot:p.oneShot,frames:b.length};}
+  for(let j=0;j<used.length;j++){const i=used[j],p=S.pads[i],b=await padAudio(p,o.bake,o.norm),w=wav(b,o.bits);if(o.wav||o.prog){add(names[j]+'.wav',w);xpnFiles.push({name:names[j]+'.wav',data:w});}list[i]={sample:names[j],tune:o.bake?0:tuneOf(p),gain:p.gain,oneShot:p.oneShot,mute:S.poly===1?1:0,frames:b.length};}
   if(o.prog&&used.length){const x=xpm(base+' Chops',list);add(base+'_Chops.xpm',x);xpnFiles.push({name:base+'_Chops.xpm',data:new TextEncoder().encode(x)});}
   if(o.dm){const kit=await renderDrumKit(),dl=Array(128).fill(null);kit.forEach((b,r)=>{const n='DrumMachine_'+slug(DNAMES[r]),w=wav(b,o.bits);add(n+'.wav',w);xpnFiles.push({name:n+'.wav',data:w});dl[r]={sample:n,tune:0,gain:1,oneShot:true,frames:b.length};});const x=xpm(base+' Drum Machine',dl);add(base+'_DrumMachine.xpm',x);xpnFiles.push({name:base+'_DrumMachine.xpm',data:new TextEncoder().encode(x)});}
   if(o.brk)await window.__brk.exportTo(base,o,add,xpnFiles);
-  if(o.midi&&seqs.length){const tr=(evs,off)=>[{name:'Chops',notes:evs.filter(e=>e.k==='p').map(e=>({t:(e.s+off)*24,n:padNote(e.i),v:100,d:22}))},{name:'Drum Machine',notes:evs.filter(e=>e.k==='d').map(e=>({t:(e.s+off)*24,n:padNote(e.i),v:100,d:22}))}];
-   seqs.forEach(s=>add('Sequences/'+String(s.i+1).padStart(2,'0')+'_'+slug(s.q.name)+'.mid',midiFile(tr(s.q.ev,0),S.tempo)));let off=0,all=[];for(const pt of S.song){const q=S.seqs[pt.q];for(let r=0;r<pt.r;r++){all=all.concat(q.ev.map(e=>({...e,s:e.s+off})));off+=q.bars*16;}}add('Sequences/Song.mid',midiFile(tr(all,0),S.tempo));}
+  for(const s of seqs)add('Sequences/'+s.f+'.mid',midiFile(s.tracks,S.tempo,s.len));
   if(o.xpn){const nm=$('#projName').value.replace(/[<>&"']/g,'')||'Chop Lab Flip',ex=`<?xml version="1.0" encoding="UTF-8"?>\n<expansion version="2.0.0.0" buildVersion="2.10.0.0">\n  <local-title>${nm}</local-title>\n  <destinationFolder>${slug(nm)}</destinationFolder>\n  <s3Name></s3Name>\n  <name>${nm}</name>\n  <manufacturer>${esc($('#manu').value)}</manufacturer>\n  <version>1.0.0.0</version>\n  <type>drum</type>\n  <priority>50</priority>\n  <img>cover.jpg</img>\n  <description>Made with ECHOSCAPE Chop Lab</description>\n  <separator>-</separator>\n</expansion>\n`;
    const pack=zipU8([{name:'Expansion.xml',data:new TextEncoder().encode(ex)},{name:'cover.jpg',data:await coverJpg()},...xpnFiles]);add(base+'.xpn',pack);}
-  if(S.cur&&S.cur.credit&&window.__loops)add('CREDITS.txt',window.__loops.creditText());add('README.txt',`ECHOSCAPE Chop Lab export for ${$('#dev').value}\nTempo ${S.tempo} BPM · sample key ${keyName(S.cur?.key)}${S.keyLock?' · locked to '+keyName(S.songKey):''}\n\n1. Copy this folder to your MPC drive or SD card.\n2. Load ${base}_Chops.xpm (and ${base}_DrumMachine.xpm). Samples are in the same folder.\n3. Import Sequences/*.mid: track 1 plays the chop program, track 2 the drum machine program.\nPad notes: pad 1 of bank A = MIDI note 36, counting up across banks.\n${o.brk?`\nBreak: ${base}_Break.xpm has one slice per pad, all in one mute group. Break_Loops has each pattern as a finished loop at this tempo, with every setting printed. Break_Sequences/*.mid plays the slices; reversed and pitched steps, and the tone settings, are only in the loops.\n`:''}${o.xpn?'\nThe .xpn expansion is experimental: install it from the MPC browser and tell Chop Lab what happened.\n':''}`);
+  if(S.cur&&S.cur.credit&&window.__loops)add('CREDITS.txt',window.__loops.creditText());add('README.txt',`ECHOSCAPE Chop Lab export for ${$('#dev').value}\nTempo ${S.tempo} BPM · sample key ${keyName(S.cur?.key)}${S.keyLock?' · locked to '+keyName(S.songKey):''}\n\n1. Copy this folder to your MPC drive or SD card.\n2. Load ${base}_Chops.xpm (and ${base}_DrumMachine.xpm). Samples are in the same folder.\n${seqs.length?`3. Import Sequences/*.mid. Chops_P* play the chop program and Drums_P* the drum machine program. In Song.mid, track 1 is the chops and track 2 the drums. Swing is already in the notes, so leave the MPC's swing off. Pitched steps play at normal pitch: a drum program can't be pitched by MIDI.\n`:''}Pad notes: pad 1 of bank A = MIDI note 36, counting up across banks.\n${o.brk?`\nBreak: ${base}_Break.xpm has one slice per pad, all in one mute group. Break_Loops has each pattern as a finished loop at this tempo, with every setting printed. Break_Sequences/*.mid plays the slices; reversed and pitched steps, and the tone settings, are only in the loops.\n`:''}${o.xpn?'\nThe .xpn expansion is experimental: install it from the MPC browser and tell Chop Lab what happened.\n':''}`);
   const blob=new Blob([zipU8(files)],{type:'application/zip'});await saveFile(base+'_MPC.zip',blob);}
  catch(e){console.error(e);toast('Export failed: '+e.message,true);}finally{$('#expBtn').disabled=false;$('#expBtn').textContent='Export .zip';}};
 async function saveFile(name,blob){if(window.ChopLabAndroid){try{const u=new Uint8Array(await blob.arrayBuffer());if(!window.ChopLabAndroid.begin(name,'application/zip'))return toast('Save cancelled.');const CH=786432;for(let i=0;i<u.length;i+=CH){let s='';const part=u.subarray(i,i+CH);for(let j=0;j<part.length;j+=8192)s+=String.fromCharCode.apply(null,part.subarray(j,j+8192));window.ChopLabAndroid.chunk(btoa(s));}window.ChopLabAndroid.end();toast('Choose where to save '+name);}catch(e){toast('Save failed: '+e.message,true);}return;}
@@ -1322,7 +1330,6 @@ function showTab(t){if(!TABS.includes(t))t='find';
   (T.kind==='pattern'&&t==='edit')||
   (T.kind==='master'&&(t==='edit'||t==='drums'||t==='breaks'))||
   (T.kind==='break'&&t==='breaks')||
-  (T.kind==='seq'&&t==='sequencer')||
   (T.kind==='song'&&t==='sequencer')));
  if(T.playing&&!keepPlay)stop();
  curTab=t;$$('#tabs .tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
@@ -2261,14 +2268,14 @@ window.addEventListener('resize',()=>{if(curTab==='breaks')drawBrk();});
 /* ---------- export ---------- */
 const pads2=n=>String(n).padStart(2,'0'),sName=(base,i)=>`${base}_BRK_${pads2(i+1)}_${ROLE[B.slices[i].role][0].toUpperCase()}`;
 const usedSlots=()=>B.bank.map((p,i)=>p&&p.steps.some(s=>s.p>=0)?i:-1).filter(i=>i>=0);
-function notesOf(pt,off,from=0,to=pt.len){const out=[];for(let i=from;i<to;i++){const s=pt.steps[i];if(s.p<0||B.slices[s.p].mute)continue;const t=Math.max(0,Math.round((off+i-from+(s.o||0)*B.groove)*24)),d=24/s.r;for(let k=0;k<s.r;k++)out.push({t:Math.round(t+k*d),n:padNote(s.p),v:Math.round(clampN(s.v,.1,1)*110),d:Math.max(2,Math.round(d)-2)});
+function notesOf(pt,off,from=0,to=pt.len){const out=[];for(let i=from;i<to;i++){const s=pt.steps[i];if(s.p<0||B.slices[s.p].mute)continue;const t=Math.max(0,Math.round((off+i-from+(s.o&&B.groove>0?s.o*B.groove:i%2?(S.drums.swing-.5)*2:0))*24)),d=24/s.r;for(let k=0;k<s.r;k++)out.push({t:Math.round(t+k*d),n:padNote(s.p),v:Math.round(clampN(s.v,.1,1)*110),d:Math.max(2,Math.round(d)-2)});
   if(s.r===1&&!s.rv)for(let q=s.p+1;q<=s.e;q++)if(!B.slices[q].mute)out.push({t:t+Math.round((B.slices[q].start-B.slices[s.p].start)/stepDur()*24),n:padNote(q),v:100,d:20});}return out;}
 function treeOf(base,o){const L=['├─ '+base+'_Break.xpm','├─ '+sName(base,0)+'.wav'];if(B.slices.length>1)L.push('├─ … '+(B.slices.length-1)+' more break slices');L.push('├─ Break_Loops/ ('+usedSlots().length+' WAV)');if(o.midi)L.push('├─ Break_Sequences/ (.mid)');return L;}
 async function exportTo(base,o,add,xpnFiles){const list=Array(128).fill(null);
  for(let i=0;i<B.slices.length;i++){const s=B.slices[i],tn=o.bake?s.pitch+B.pitch:0,b=await padAudio({buf:s.rev?cutBuf(s.start,s.end,true,0):B.buf,start:s.rev?0:s.start,end:s.rev?s.end-s.start:s.end,user:tn,lock:0},o.bake,o.norm),n=sName(base,i),w=wav(b,o.bits);add(n+'.wav',w);xpnFiles.push({name:n+'.wav',data:w});list[i]={sample:n,tune:o.bake?0:s.pitch+B.pitch,gain:s.gain,oneShot:true,mute:1,frames:b.length};}
  const x=xpm(base+' Break',list);add(base+'_Break.xpm',x);xpnFiles.push({name:base+'_Break.xpm',data:new TextEncoder().encode(x)});
- for(const k of usedSlots()){add(`Break_Loops/${base}_Break_P${k+1}_${Math.round(S.tempo)}bpm.wav`,wav(await renderPat(B.bank[k]),o.bits));if(o.midi)add(`Break_Sequences/Break_P${k+1}.mid`,midiFile([{name:'Break',notes:notesOf(B.bank[k],0)}],S.tempo));}
- if(o.midi&&S.arr.some(c=>c.brk>=0)){let all=[];S.arr.forEach((c,bar)=>{const pt=B.bank[c.brk];if(!pt)return;let run=0;while(bar-run-1>=0&&S.arr[bar-run-1].brk===c.brk)run++;const f=run*16%pt.len;all=all.concat(notesOf(pt,bar*16,f,f+16));});add('Break_Sequences/Break_Song.mid',midiFile([{name:'Break',notes:all}],S.tempo));}
+ for(const k of usedSlots()){add(`Break_Loops/${base}_Break_P${k+1}_${Math.round(S.tempo)}bpm.wav`,wav(await renderPat(B.bank[k]),o.bits));if(o.midi)add(`Break_Sequences/Break_P${k+1}.mid`,midiFile([{name:'Break',notes:notesOf(B.bank[k],0)}],S.tempo,B.bank[k].len*24));}
+ if(o.midi&&S.arr.some(c=>c.brk>=0)){let all=[];S.arr.forEach((c,bar)=>{const pt=B.bank[c.brk];if(!pt)return;let run=0;while(bar-run-1>=0&&S.arr[bar-run-1].brk===c.brk)run++;const f=run*16%pt.len;all=all.concat(notesOf(pt,bar*16,f,f+16));});add('Break_Sequences/Break_Song.mid',midiFile([{name:'Break',notes:all}],S.tempo,songBars()*384));}
  if(B.credit&&window.__loops)add('CREDITS_BREAK.txt',window.__loops.creditText({name:B.name,credit:B.credit}));}
 
 window.__brk={B,step:brkStep,songStep,stop:stopBrk,render:renderBrk,loadFiles,exportTo,treeOf,renderPat,need,build,
