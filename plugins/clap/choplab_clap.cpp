@@ -93,6 +93,9 @@ std::string valueText(Plug* s, int i, float v)
             std::string det = k < 0 ? "?" : std::string(chop::kNoteNames[k % 12]) + (k >= 12 ? "m" : "");
             return sel == 0 ? "Off (" + det + ")" : std::string(chop::kNoteNames[(sel - 1) % 12]) + " (from " + det + ")";
         }
+        case chop::pEditChop: return s->engine.editChopText(v);
+        case chop::pChopStart: return s->engine.chopStartText(v);
+        case chop::pRecipe: return s->engine.recipeText(v);
         case chop::pChopMode:
             std::snprintf(b, sizeof b, "%s (%d slices)", d.choices[(size_t)std::max(0, std::min(6, (int)std::lround(v)))], s->engine.numSlices());
             return b;
@@ -145,6 +148,9 @@ bool p_init(const clap_plugin_t* p)
     Plug* s = self(p);
     for (int i = 0; i < kNumParams; ++i) { s->value[i].store(chop::params()[(size_t)i].def); s->engine.setParam(i, s->value[i].load()); }
     s->engine.setSampleFolders(sampleFolders());
+    s->engine.setPublisher([s](int i, float v) {   // called on the engine's loader thread
+        s->value[i].store(v); s->rescanPending.store(true); if (s->host) s->host->request_callback(s->host);
+    });
     s->engine.start();
     return true;
 }
@@ -187,11 +193,13 @@ bool par_info(const clap_plugin_t*, uint32_t i, clap_param_info_t* info)
     if (i >= (uint32_t)kNumParams) return false;
     const auto& d = chop::params()[i];
     std::memset(info, 0, sizeof *info);
+    const int id = (int)i;
     info->id = i; info->flags = CLAP_PARAM_IS_AUTOMATABLE;
     if (d.kind != chop::Kind::Float) info->flags |= CLAP_PARAM_IS_STEPPED;
     if (d.kind == chop::Kind::Choice || d.kind == chop::Kind::Bool) info->flags |= CLAP_PARAM_IS_ENUM;
     std::snprintf(info->name, sizeof info->name, "%s", d.name);
     std::snprintf(info->module, sizeof info->module, "%s",
+                  id >= chop::pRecipePack ? "Recipes" : id >= chop::pEditChop ? "Chop Edit" :
                   i <= chop::pBpm && (i == chop::pFlip || i == chop::pFlipSeed || i == chop::pFlipNote || i == chop::pSwing) ? "Flip" :
                   (i >= chop::pFiltType && i <= chop::pLofi) ? "FX" : (i >= chop::pPitch && i <= chop::pVelSens) ? "Voice" : "Chop");
     info->min_value = d.min; info->max_value = d.max; info->default_value = d.def;
@@ -203,12 +211,26 @@ bool par_v2t(const clap_plugin_t* p, clap_id id, double v, char* out, uint32_t c
     if (id >= (clap_id)kNumParams) return false;
     std::snprintf(out, cap, "%s", valueText(self(p), (int)id, (float)v).c_str()); return true;
 }
-bool par_t2v(const clap_plugin_t*, clap_id id, const char* txt, double* v)
+bool par_t2v(const clap_plugin_t* p, clap_id id, const char* txt, double* v)
 {
     if (id >= (clap_id)kNumParams) return false;
     const auto& d = chop::params()[id];
     for (size_t k = 0; k < d.choices.size(); ++k) if (!std::strcmp(txt, d.choices[k])) { *v = (double)k; return true; }
-    char* end = nullptr; double x = std::strtod(txt, &end); if (end == txt) return false; *v = x; return true;
+    char* end = nullptr; double x = std::strtod(txt, &end);
+    if (id == chop::pChopStart && end != txt && !std::strchr(end, '%')) {   // a time: 1.234 or 0:01.234
+        if (*end == ':') x = x * 60 + std::strtod(end + 1, nullptr);
+        x = self(p)->engine.moveForSeconds(x);
+    }
+    if (id == chop::pEditChop) {   // A05, or Last
+        if (!std::strncmp(txt, "Last", 4)) { *v = 0; return true; }
+        const int bank = (txt[0] | 32) - 'a'; if (bank >= 0 && bank < 8) { *v = bank * 16 + std::max(1, std::atoi(txt + 1)); return true; }
+    }
+    if (id == chop::pRecipe && end == txt) {   // Off, or a recipe's name in the current pack
+        if (!std::strcmp(txt, "Off")) { *v = 0; return true; }
+        for (int k = 1; k <= chop::recipes::kPerPack; ++k) if (self(p)->engine.recipeText((float)k) == txt) { *v = k; return true; }
+    }
+    if (end == txt) return false;
+    *v = x; return true;
 }
 void par_flush(const clap_plugin_t* p, const clap_input_events_t* in, const clap_output_events_t*)
 {
@@ -241,7 +263,7 @@ bool np_get(const clap_plugin_t*, uint32_t i, bool input, clap_note_port_info_t*
 }
 const clap_plugin_note_ports_t s_notes = {np_count, np_get};
 
-// ---- state: "CLB2" | u32 count | f32 values[count] | u32 nameLen | name -------------------
+// ---- state: "CLB2" | u32 count | f32 values[count] | u32 nameLen | name | chop edits (2.7) ----
 bool st_save(const clap_plugin_t* p, const clap_ostream_t* os)
 {
     Plug* s = self(p);
@@ -249,6 +271,7 @@ bool st_save(const clap_plugin_t* p, const clap_ostream_t* os)
     put("CLB2", 4); uint32_t c = kNumParams; put(&c, 4);
     for (int i = 0; i < kNumParams; ++i) { float v = s->value[i].load(); put(&v, 4); }
     const std::string name = s->engine.stateSampleName(); uint32_t nl = (uint32_t)name.size(); put(&nl, 4); put(name.data(), name.size());
+    s->engine.saveEdits(b);   // 2.7; older versions stop reading at the name
     size_t off = 0;
     while (off < b.size()) { int64_t w = os->write(os, b.data() + off, b.size() - off); if (w <= 0) return false; off += (size_t)w; }
     return true;
@@ -263,8 +286,11 @@ bool st_load(const clap_plugin_t* p, const clap_istream_t* is)
     for (uint32_t i = 0; i < c && pos + 4 <= b.size(); ++i, pos += 4) { float v; std::memcpy(&v, b.data() + pos, 4); if (i < (uint32_t)kNumParams) setValue(s, (int)i, v); }
     if (pos + 4 <= b.size()) {
         uint32_t nl; std::memcpy(&nl, b.data() + pos, 4); pos += 4;
-        if (pos + nl <= b.size()) s->engine.restoreSampleByName(std::string((const char*)b.data() + pos, nl));
+        if (pos + nl <= b.size()) { s->engine.restoreSampleByName(std::string((const char*)b.data() + pos, nl)); pos += nl; }
+        else pos = b.size();
     }
+    pos = std::min(pos, b.size());
+    s->engine.loadEdits(b.data() + pos, b.size() - pos);
     if (s->host) { auto* hp = (const clap_host_params_t*)s->host->get_extension(s->host, CLAP_EXT_PARAMS); if (hp) hp->rescan(s->host, CLAP_PARAM_RESCAN_VALUES | CLAP_PARAM_RESCAN_TEXT); }
     return true;
 }
@@ -290,8 +316,8 @@ void p_main(const clap_plugin_t* p)
 const char* const kFeatures[] = {CLAP_PLUGIN_FEATURE_INSTRUMENT, CLAP_PLUGIN_FEATURE_SAMPLER, CLAP_PLUGIN_FEATURE_DRUM_MACHINE, CLAP_PLUGIN_FEATURE_STEREO, nullptr};
 const clap_plugin_descriptor_t kDesc = {
     CLAP_VERSION_INIT, "us.thumpermusic.choplab", "Chop Lab", "ECHOSCAPE", "https://www.thumpermusic.us/",
-    "https://github.com/Echoscape/MPC-Chop-Lab", "https://ko-fi.com/jamiestarrmusic", "2.0.0",
-    "Sample chopper: tempo, key and transient detection, 8 banks of 16 pads, Flip rearranger, lo-fi FX", kFeatures};
+    "https://github.com/Echoscape/MPC-Chop-Lab", "https://ko-fi.com/jamiestarrmusic", "2.7.0",
+    "Sample chopper: tempo, key and transient detection, 8 banks of 16 pads, editable chop starts, Flip rearranger, 2,100 recipes, lo-fi FX", kFeatures};
 
 const clap_plugin_t* create(const clap_plugin_factory_t*, const clap_host_t* host, const char* id)
 {

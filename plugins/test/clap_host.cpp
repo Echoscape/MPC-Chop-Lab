@@ -45,7 +45,7 @@ int main(int, char** argv)
     auto* np = (const clap_plugin_note_ports_t*)pl->get_extension(pl, CLAP_EXT_NOTE_PORTS);
     CHECK(ap && ap->count(pl, false) == 1 && ap->count(pl, true) == 0, "audio ports");
     CHECK(np && np->count(pl, true) == 1, "note ports");
-    char txt[256]; const uint32_t n = params->count(pl); std::printf("params: %u\n", n); CHECK(n == 25, "param count");
+    char txt[256]; const uint32_t n = params->count(pl); std::printf("params: %u\n", n); CHECK(n == 32, "param count");
     for (uint32_t i = 0; i < n; i++) { clap_param_info_t info; params->get_info(pl, i, &info); double v; params->get_value(pl, info.id, &v); params->value_to_text(pl, info.id, v, txt, sizeof txt); std::printf("  [%2u] %-12s %-6s = %s\n", i, info.name, info.module, txt); }
     pl->activate(pl, 44100, 32, 2048); pl->start_processing(pl);
     std::this_thread::sleep_for(std::chrono::milliseconds(300));

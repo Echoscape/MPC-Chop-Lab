@@ -1851,9 +1851,9 @@ const BYID=Object.fromEntries(ALL.map(r=>[r.id,r]));
 function revPad(p){const sub=sliceBuf(p.buf,p.start,p.end),rv=newBuf(sub.numberOfChannels,sub.length,sub.sampleRate);
  for(let c=0;c<sub.numberOfChannels;c++)rv.copyToChannel(sub.getChannelData(c).slice().reverse(),c);return{...p,buf:rv,start:0,end:rv.duration,name:'R'+p.name,rev:true};}
 function cook(rc){if(!S.cur)return toast('Load a sample first: pick one in Find, then Chop.',true);
- pushUndo();RC.hist.push({now:RC.now,stepPitch:S.stepPitch.slice(),ratchet:S.ratchet.slice(),swing:S.drums.swing,keyLock:S.keyLock});if(RC.hist.length>20)RC.hist.shift();const r=rng(rc.seed);
+ pushUndo();RC.hist.push({now:RC.now,stepPitch:S.stepPitch.slice(),ratchet:S.ratchet.slice(),swing:S.drums.swing,keyLock:S.keyLock,sens:$('#sens').value});if(RC.hist.length>20)RC.hist.shift();const r=rng(rc.seed);
  // 1. cut
- if(rc.cut==='16'||rc.cut==='32')S.mode=rc.cut;else if(rc.cut==='trans'){S.mode='trans';$('#sens').value=rc.sens;}else{S.mode='time';$('#timeDiv').value=rc.cut.slice(4);}
+ if(rc.cut==='16'||rc.cut==='32')S.mode=rc.cut;else if(rc.cut==='trans'){S.mode='trans';$('#sens').value=rc.sens/100;}else{S.mode='time';$('#timeDiv').value=rc.cut.slice(4);}
  computeMarkers(true);
  // 2. speed (pad Tune: non-destructive) and reversed chops
  for(const p of S.pads)if(p&&p.kind==='chop')p.user=rc.speed;
@@ -1913,7 +1913,7 @@ $('#rcpList').addEventListener('click',e=>{const s=e.target.closest('[data-star]
 $('#rcpList').addEventListener('keydown',e=>{const row=e.target.closest('[data-r]');if(row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();cook(BYID[row.dataset.r]);}});
 $('#rcpGo').onclick=()=>{const pool=(RC.fav&&RC.favs.size?ALL.filter(r=>RC.favs.has(r.id)):ALL).filter(r=>RC.pack==='all'||r.pack===RC.pack).filter(r=>r.id!==RC.now);
  if(!pool.length)return toast('No recipes to pick from. Choose another pack.',true);cook(pool[Math.floor(Math.random()*pool.length)]);};
-$('#rcpBack').onclick=()=>{const h=RC.hist.pop();if(!h)return toast('No earlier recipe to go back to.');$('#undo').click();
+$('#rcpBack').onclick=()=>{const h=RC.hist.pop();if(!h)return toast('No earlier recipe to go back to.');$('#sens').value=h.sens;$('#undo').click();
  S.stepPitch=h.stepPitch;S.ratchet=h.ratchet;S.drums.swing=h.swing;S.keyLock=h.keyLock;const sw=$('#swing');if(sw){sw.value=Math.round(h.swing*100);$('#swingV').textContent=sw.value+'%';}
  applyKeyLock();RC.now=h.now;renderAll();rcpRender();};
 rcpRender();

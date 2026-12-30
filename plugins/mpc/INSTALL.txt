@@ -1,4 +1,4 @@
-ECHOSCAPE CHOP LAB 2.0 for Akai MPC
+ECHOSCAPE CHOP LAB 2.7 for Akai MPC
 ===================================
 
 What it is
@@ -33,7 +33,20 @@ Playing it
   Pads (from C1 / MIDI 36): slice 1, 2, 3 ... of the current Bank (A-H).
   If pad 1 plays slice 2, set Base Note to the note your first pad sends.
   Flip note (C0 / MIDI 24): hold it to hear the Flip pattern (set Flip to
-  Straight, Reverse, Shuffle, Stutter, Half-time, Skip or Random first).
+  Straight, Reverse, Shuffle, Stutter, Half-time, Skip or Random first, or
+  choose a Recipe).
+
+New in 2.7
+  Edit a chop's start (CHOP page): stop the MPC, hit a pad, then turn Chop
+  Start (as far as the chops either side) and Start Fine (up to 50 ms either
+  way). Each move plays the chop. Edit Chop at its lowest setting follows the
+  last pad you hit; turn it up to stay on one chop. The chop before ends where
+  this one now starts. Edits are saved with the project, per sample and cut.
+  Recipes (RECIPES page): 2,100 ready-made flips in 21 packs, the same ones as
+  in the app. Pick a Recipe Pack and a Recipe, then hold the Flip note (C0).
+  A recipe sets the cut, speed, swing, reversed chops, key correction, order
+  and pitches while it is on. Set Recipe to Off to get your own settings back.
+  Surprise Me picks from the current pack, Surprise All from every pack.
 
 Parameters
   Volume, Sample, Chop Mode (16/32/8 equal, Transient, 1/4 beat, 1/8 beat,
@@ -41,12 +54,13 @@ Parameters
   to a key from the detected key), Play Mode (One-shot, Gate, Loop), Choke
   (Poly/Mono), Reverse, Attack, Release, Vel Sens, Filter (LP/HP/BP), Cutoff,
   Resonance, Drive, Bit Crush, Lo-Fi Rate, Flip, Flip Seed, Flip Note, Swing,
-  BPM (Auto shows the detected tempo; set a value to override it).
+  BPM (Auto shows the detected tempo; set a value to override it), Edit Chop,
+  Chop Start, Start Fine, Recipe Pack, Recipe, Surprise Me, Surprise All.
 
 Limits
-  WAV only, up to 32 seconds per file (longer files are cut). The MPC shows
-  its own parameter screen (no custom touch skin yet). Not yet tested on real
-  MPC hardware: please report problems on GitHub.
+  WAV only, up to 32 seconds per file (longer files are cut). Starring and
+  searching recipes, and locked steps, are in the app only. 2.7 has not been
+  tested on real MPC hardware yet: please report problems on GitHub.
 
 https://github.com/Echoscape/MPC-Chop-Lab  |  https://www.thumpermusic.us/
 https://thumper1.bandcamp.com/  |  https://ko-fi.com/jamiestarrmusic

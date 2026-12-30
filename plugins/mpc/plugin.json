@@ -1,7 +1,7 @@
 {
   "name": "Chop Lab",
   "manufacturer": "ECHOSCAPE",
-  "version": "2.0.0",
+  "version": "2.7.0",
   "format": "vst2",
   "kind": "instrument",
   "uid": "EcCL",
