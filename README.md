@@ -125,7 +125,7 @@ A native sample-chopper instrument built on the same ideas as the app, sharing o
 - **FX:** low/high/band-pass filter, drive, bit crush, lo-fi sample rate
 - **Edit a chop's start (2.7):** with the transport stopped, hit a pad and turn *Chop Start* / *Start Fine*. Edits are saved with the project
 - **Recipes (2.7):** the app's 2,100 recipes in 21 packs. Pick one and hold the Flip note; *Off* brings your own settings back. *Surprise Me* / *Surprise All* pick one for you. Stars, search and locked steps are app-only
-- **MPC touch pages (2.7):** CHOP, RECIPES and SOUND
+- **MPC touch pages (2.8):** the loop as coloured, numbered chops, and under it the 16 steps they are rearranged into. FLIP: tap a chop, tap a step to put it there; repeat, pitch or reverse a step; *New flip*, *Back*. CHOP: how it is cut, a chop's start, and the 16 pads. RECIPES: what each recipe does to your loop, before you pick it. FIND: your samples. SOUND: filter, drive and the rest. *Play flip* plays without holding a note; *Play with the MPC* follows its transport
 
 **Akai MPC** (MPC OS 3.10.1+, built with the [MPC Plugin SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk) framework): copy `ECHOSCAPE - VST - Chop Lab` into `VST2 Plugins` on your drive, enable *Preferences → Enhancements (Beta) → Enable Enhancements* and *External Plugin Support*, and put WAVs in a `Chop Lab Samples` folder next to `VST2 Plugins`. Works on the 32-bit and 64-bit MPCs and the MPC desktop software (3.10.2+). It is an instrument, so it does not load on the MPC Sample. Full steps: [`plugins/mpc/INSTALL.txt`](plugins/mpc/INSTALL.txt).
 
@@ -135,7 +135,7 @@ Build from source: `plugins/mpc/build.sh` and `plugins/clap/build.sh` (zig + Min
 
 **Windows VST3 and CLAP downloads** are not built from `plugins/clap/`: they wrap the MPC plugin with `tools/desktop-port` in the [plugin manager repo](https://github.com/Echoscape/Echoscape-MPC-plugin-manager) (id `com.echoscape.chop-lab`). Keep building them that way, or DAW projects made with an earlier version won't find the plugin. They read samples from `Documents/Chop Lab Samples` and `Documents/ECHOSCAPE/Chop Lab/Content/Samples`.
 
-**Recipes and touch pages are generated.** After changing `web/recipes.js`, run `node tools/gen-plugin-recipes.mjs` and check with `plugins/test/recipes_ref.mjs` + `recipes_test.cpp`. After changing `plugins/mpc/ui.json`, run `plugins/mpc/make_skin.py`.
+**Recipes and touch pages are generated.** After changing `web/recipes.js`, run `node tools/gen-plugin-recipes.mjs` and check with `plugins/test/recipes_ref.mjs` + `recipes_test.cpp`. The touch pages come from `plugins/mpc/skin/`: `node skin/art/render.js` draws the pictures, `skin/build_skin.py params.json` writes `skins/`, `skin/preview.py` shows the pages, and `plugins/test/pages_test.cpp` taps them like an MPC.
 
 ## Repo layout
 

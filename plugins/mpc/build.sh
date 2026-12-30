@@ -19,6 +19,6 @@ for k in arm64:aarch64-macos intel64:x86_64-macos; do
   cp Info.plist "$B/Info.plist"; printf 'BNDLEcCL' > "$B/PkgInfo"
 done
 cp plugin.json version.xml "$OUT/"; cp browser_images/*.png "$OUT/Plugin Skins/browser_images/"
-# The touch screen. skins/ is generated from ui.json: make_skin.py <MPC Plugin SDK folder> <params.json: host_sim dump>
+# The touch screen. skins/ is made by skin/: node skin/art/render.js, then skin/build_skin.py <params.json: host_sim dump>
 cp skins/* "$OUT/Plugin Skins/"
 echo "Built: $OUT"
