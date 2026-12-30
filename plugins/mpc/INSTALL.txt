@@ -1,8 +1,8 @@
-ECHOSCAPE CHOP LAB 2.8 for Akai MPC
+ECHOSCAPE CHOP LAB 2.9 for Akai MPC
 ===================================
 
 What it is
-  A sample-chopper instrument. Load a WAV (or play the built-in demo loop) and
+  A sample-chopper instrument. Load a WAV or MP3 (or play the built-in demo loop) and
   Chop Lab finds its tempo, key and transients, cuts it into slices and puts
   them on the pads: 8 banks x 16 pads. Hold the Flip note (C0) and it replays
   the chops in a new order, in time with the MPC sequencer.
@@ -14,9 +14,10 @@ Standalone MPC (Live, Live II, Live III, X, XL, One, One+, Key 37/61, Force)
   3. Copy the whole folder "ECHOSCAPE - VST - Chop Lab" into a folder named
      exactly "VST2 Plugins" at the root of a USB drive, SD card or the internal
      drive (create "VST2 Plugins" if it does not exist).
-  4. Put your WAV files in a folder named "Chop Lab Samples" at the root of the
-     same drive (next to "VST2 Plugins"), or in
-     ECHOSCAPE - VST - Chop Lab/Content/Samples.
+  4. Your samples (WAV or MP3) can stay where they are: the FIND page opens any
+     folder on the SSD, SD card, USB drive or internal drive. For files you use
+     often, make a folder named "Chop Lab Samples" at the top of any drive: the
+     Sample knob steps through those.
   5. On the MPC, add a plugin track and pick Chop Lab under External Plugins
      (Sounds mode shows the Chop Lab tile).
   Chop Lab is an instrument, so it does not run on the MPC Sample (that loads
@@ -35,6 +36,18 @@ Playing it
   Flip note (C0 / MIDI 24): hold it to hear the Flip pattern (set Flip to
   Straight, Reverse, Shuffle, Stutter, Half-time, Skip or Random first, or
   choose a Recipe).
+
+New in 2.9: MP3s, and any folder on any drive
+  FIND     Tap Drives, then a drive, then its folders. Tap a WAV or MP3 to load
+           it. Folder Up goes back. A saved project's samples are in the folder
+           next to it that ends in _[ProjectData], so you can chop those too.
+           Look Again is for a drive you just plugged in.
+           Chop Lab chops 32 seconds at a time. In a longer song, Later and
+           Earlier move 16 seconds on or back; the line on the left shows where
+           you are. Chops you moved are kept for each part.
+  Projects remember the file, its folder and the part. If its drive isn't in, the
+  title says "Can't find ..." and Chop Lab stays silent until it is.
+  Projects saved with 2.8 open as they were.
 
 New in 2.8: pages you can see your loop on
   FLIP     Top: your loop, cut into coloured, numbered chops. Below: the 16 steps
@@ -75,9 +88,10 @@ Parameters
   With MPC.
 
 Limits
-  WAV only, up to 32 seconds per file (longer files are cut). Starring and
-  searching recipes, and locked steps, are in the app only. 2.8 has not been
-  tested on real MPC hardware yet: please report problems on GitHub.
+  WAV and MP3, 32 seconds at a time. It can't see the samples of the project you
+  have open until you save it. Starring and searching recipes, and locked steps,
+  are in the app only. 2.9 has not been tested on real MPC hardware yet: please
+  report problems on GitHub.
 
 https://github.com/Echoscape/MPC-Chop-Lab  |  https://www.thumpermusic.us/
 https://thumper1.bandcamp.com/  |  https://ko-fi.com/jamiestarrmusic

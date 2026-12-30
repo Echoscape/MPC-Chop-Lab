@@ -4,7 +4,7 @@
 // Copyright (c) 2026 ECHOSCAPE
 //
 // Signal flow
-//   WAV file (or the built-in demo loop)
+//   WAV or MP3 file from any drive (or the built-in demo loop), up to 32 seconds of it
 //     -> analysis on a background thread: spectral-flux onsets, BPM (autocorrelation, snapped to
 //        whole bars), key (chroma + Krumhansl profiles)
 //     -> slicing (equal 8/16/32, transients, beat grid) published to the audio thread as an
@@ -162,6 +162,7 @@ struct Sample {
     std::string name;            // display name (file name without extension)
     std::string path;            // empty for the built-in demo
     double sr = 44100.0;
+    double from = 0, total = 0;  // the part of a longer file this is: where it starts and how long the file is, in seconds
     std::vector<float> L, R;     // R == L for mono files
     std::vector<uint32_t> onsets;        // transient positions (frames), strongest-first order is not kept
     std::vector<float> onsetStrength;
@@ -175,55 +176,9 @@ struct Sample {
 
 static const double kMaxSeconds = 32.0;
 
-inline bool parseWav(const std::vector<uint8_t>& d, Sample& s)
-{
-    auto u16 = [&](size_t o) { return (uint32_t)d[o] | ((uint32_t)d[o + 1] << 8); };
-    auto u32 = [&](size_t o) { return u16(o) | (u16(o + 2) << 16); };
-    if (d.size() < 44 || std::memcmp(d.data(), "RIFF", 4) || std::memcmp(d.data() + 8, "WAVE", 4)) return false;
-    size_t pos = 12; int fmt = 0, ch = 0, bits = 0; uint32_t sr = 0; size_t dataPos = 0, dataLen = 0;
-    while (pos + 8 <= d.size()) {
-        uint32_t len = u32(pos + 4);
-        if (!std::memcmp(d.data() + pos, "fmt ", 4) && pos + 24 <= d.size()) {
-            fmt = (int)u16(pos + 8); ch = (int)u16(pos + 10); sr = u32(pos + 12); bits = (int)u16(pos + 22);
-            if (fmt == 0xFFFE && len >= 40 && pos + 34 <= d.size()) fmt = (int)u16(pos + 32);
-        } else if (!std::memcmp(d.data() + pos, "data", 4)) {
-            dataPos = pos + 8; dataLen = std::min<size_t>(len, d.size() - dataPos);
-        }
-        pos += 8 + len + (len & 1);
-    }
-    if (!dataPos || ch < 1 || sr < 4000 || sr > 384000) return false;
-    if (!((fmt == 1 && (bits == 8 || bits == 16 || bits == 24 || bits == 32)) || (fmt == 3 && (bits == 32 || bits == 64)))) return false;
-    const size_t bps = (size_t)bits / 8, frameBytes = bps * (size_t)ch;
-    size_t n = dataLen / frameBytes;
-    n = std::min(n, (size_t)(kMaxSeconds * sr));
-    if (n < 16) return false;
-    s.sr = sr; s.L.assign(n, 0.f); s.R.assign(n, 0.f);
-    for (size_t i = 0; i < n; ++i) {
-        for (int c = 0; c < std::min(ch, 2); ++c) {
-            const uint8_t* p = d.data() + dataPos + i * frameBytes + (size_t)c * bps; float v = 0.f;
-            if (fmt == 3 && bits == 32) { float f; std::memcpy(&f, p, 4); v = f; }
-            else if (fmt == 3) { double f; std::memcpy(&f, p, 8); v = (float)f; }
-            else if (bits == 8) v = ((float)p[0] - 128.f) / 128.f;
-            else if (bits == 16) v = (float)(int16_t)(p[0] | (p[1] << 8)) / 32768.f;
-            else if (bits == 24) { int32_t x = (int32_t)((uint32_t)p[0] << 8 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 24) >> 8; v = (float)x / 8388608.f; }
-            else { int32_t x; std::memcpy(&x, p, 4); v = (float)x / 2147483648.f; }
-            if (!std::isfinite(v)) v = 0.f;
-            (c == 0 ? s.L : s.R)[i] = v;
-        }
-        if (ch == 1) s.R[i] = s.L[i];
-    }
-    return true;
-}
-
-inline bool loadWavFile(const std::string& path, Sample& s)
-{
-    std::FILE* f = std::fopen(path.c_str(), "rb");
-    if (!f) return false;
-    std::vector<uint8_t> d; uint8_t buf[65536]; size_t n;
-    while ((n = std::fread(buf, 1, sizeof buf, f)) > 0) { d.insert(d.end(), buf, buf + n); if (d.size() > (size_t)400e6) break; }
-    std::fclose(f);
-    return parseWav(d, s);
-}
+} // namespace chop
+#include "chop_files.h"
+namespace chop {
 
 // A 2-bar, 92 BPM loop (A minor 7 -> E7 Rhodes-style chords over a boom-bap beat), so the
 // plugin makes sound with no files installed.
@@ -645,21 +600,22 @@ struct PictureNumbers {
     int pad[16] = {}, selPad = 0;            // the bank's pads: chop number (0 = none); the picked one 1..16
     int flipLit = 0, cutLit = 0;             // which Flip and which Chop Mode is in use, 1.. (0 = a recipe's)
     int packLit = 0, rowLit = 0, cell[kRows][kCells] = {};   // recipes: two steps per cell, 0 = rest, 1..6 = the chop's colour
-    int fileLit = 0;
+    int fileLit = 0, kind[kFiles] = {};      // kind: 0 nothing, 1 a sample, 2 a folder, 3 a drive
 };
 struct Picture : PictureNumbers {
-    std::string title, tempo, key, flipName, chops, picked, rowName[kRows], rowTags[kRows], recipePage, file[kFiles], filePage;
+    std::string title, tempo, key, flipName, chops, picked, rowName[kRows], rowTags[kRows], recipePage, file[kFiles], filePage, where, part;
     bool same(const Picture& o) const
     {
         return !std::memcmp(static_cast<const PictureNumbers*>(this), static_cast<const PictureNumbers*>(&o), sizeof(PictureNumbers))
             && title == o.title && tempo == o.tempo && key == o.key && flipName == o.flipName && chops == o.chops && picked == o.picked
             && std::equal(rowName, rowName + kRows, o.rowName) && std::equal(rowTags, rowTags + kRows, o.rowTags) && recipePage == o.recipePage
-            && std::equal(file, file + kFiles, o.file) && filePage == o.filePage;
+            && std::equal(file, file + kFiles, o.file) && filePage == o.filePage && where == o.where && part == o.part;
     }
 };
 enum Tap { tapStep, tapWave, tapPad, tapFlip, tapCut, tapPack, tapRow, tapFile, tapDo, kNumTaps };
 enum Do { doNone, doNewFlip, doBack, doClear, doSurprise, doSurpriseAll, doRecipeOff, doRowsUp, doRowsDown, doFilesUp, doFilesDown, doRefresh,
-          doHalfBpm, doDoubleBpm, doNudge /* x8 */, kNumDos = doNudge + 8 };
+          doHalfBpm, doDoubleBpm, doNudge /* x8 */,
+          doFolderUp = doNudge + 8, doDrives, doPartBack, doPartNext, kNumDos };
 enum Tool { toolPlace, toolRepeat, toolPitch, toolReverse };
 
 // ---------------------------------------------------------------------------------------------
@@ -679,8 +635,10 @@ public:
     }
     ~Engine() { stop(); for (Snapshot* s : retired_) delete s; delete cur_.load(); }
 
-    // Folders scanned for .wav files (in order). Call before start().
+    // Folders scanned for WAV and MP3 files (in order). Call before start(). With the MPC's pages on, "Chop Lab Samples" at the
+    // top of any drive counts too, and the FIND page can open every folder of every drive.
     void setSampleFolders(std::vector<std::string> dirs) { folders_ = std::move(dirs); }
+    void setMediaFolder(const std::string& dir) { media_ = dir; }        // where drives appear; for tests
 
     void start()
     {
@@ -769,14 +727,15 @@ public:
             for (const auto& e : c.second) { out.push_back((uint8_t)e.first); f32(e.second.move); f32(e.second.fine); }
         }
         // 2.8: the steps changed by hand. 2.7 stops reading before this.
-        if (std::none_of(hand_, hand_ + 16, [](const HandStep& h) { return h.on; })) return;
-        out.push_back('H'); out.push_back(1);
-        for (const HandStep& h : hand_) {
+        if (std::any_of(hand_, hand_ + 16, [](const HandStep& h) { return h.on; })) { out.push_back('H'); out.push_back(1); for (const HandStep& h : hand_) {
             out.push_back((uint8_t)((h.on ? 1 : 0) | (h.s.rev ? 2 : 0) | (h.s.reps << 2)));
             out.push_back((uint8_t)(h.s.slice < 0 ? 255 : h.s.slice)); out.push_back((uint8_t)(int8_t)h.s.pitch);
-        }
+        } }
+        // 2.9: where the file is, and which part of it. 2.8 stops reading before this.
+        if (loadedPath_.empty()) return;
+        out.push_back('P'); out.push_back(1); u16(loadedPath_.size()); out.insert(out.end(), loadedPath_.begin(), loadedPath_.end()); f32((float)loadedFrom_);
     }
-    // Always call this on a state load, with n = 0 when the project has no edits (made before 2.7).
+    // Always call this on a state load, with n = 0 when the project has no edits (made before 2.7), then restoreSampleByName().
     void loadEdits(const uint8_t* d, size_t n)
     {
         EditMap m; size_t p = 0; bool ok = true;
@@ -794,13 +753,20 @@ public:
             }
         }
         HandStep hs[16];
-        if (ok && read == contexts && p + 50 <= n && d[p] == 'H' && d[p + 1] == 1)
+        if (ok && read == contexts && p + 50 <= n && d[p] == 'H' && d[p + 1] == 1) {
             for (int i = 0; i < 16; ++i) {
                 const uint8_t* q = d + p + 2 + i * 3; HandStep& h = hs[i];
                 h.on = q[0] & 1; h.s.rev = (q[0] & 2) != 0; h.s.reps = std::max(1, std::min(4, q[0] >> 2));
                 h.s.slice = q[1] < 128 ? q[1] : -1; h.s.pitch = std::max(-24, std::min(24, (int)(int8_t)q[2]));
             }
-        std::lock_guard<std::mutex> lk(listMu_); edits_ = std::move(m); editsLoaded_ = true;
+            p += 50;
+        }
+        std::string path; float from = 0;
+        if (ok && read == contexts && p + 4 <= n && d[p] == 'P' && d[p + 1] == 1) {
+            p += 2; const size_t len = u16();
+            if (p + len + 4 <= n) { path.assign(reinterpret_cast<const char*>(d + p), len); p += len; from = f32(); if (!(from >= 0 && from < 1e6f)) from = 0; }
+        }
+        std::lock_guard<std::mutex> lk(listMu_); pendingPath_ = path; pendingFrom_ = from; edits_ = std::move(m); editsLoaded_ = true;
         std::copy(hs, hs + 16, hand_); stateLoaded_ = true;
     }
     int numFiles() const { std::lock_guard<std::mutex> lk(listMu_); return (int)files_.size(); }
@@ -1056,42 +1022,8 @@ private:
     }
 
     // ---- loader thread -------------------------------------------------------------------
-    void rescan()
-    {
-        std::vector<std::string> list;
-        for (const auto& dir : folders_) listWavs(dir, list);
-        std::sort(list.begin(), list.end(), [](const std::string& a, const std::string& b) { return lower(baseName(a)) < lower(baseName(b)); });
-        list.erase(std::unique(list.begin(), list.end()), list.end());
-        if (list.size() > 127) list.resize(127);
-        std::lock_guard<std::mutex> lk(listMu_); files_ = list;
-    }
-    static std::string lower(std::string s) { for (auto& c : s) c = (char)std::tolower((unsigned char)c); return s; }
-
-    static void listWavs(const std::string& dir, std::vector<std::string>& out)
-    {
-#if defined(_WIN32)
-        int wn = MultiByteToWideChar(CP_UTF8, 0, (dir + "\\*").c_str(), -1, nullptr, 0);
-        std::wstring w((size_t)wn, 0); MultiByteToWideChar(CP_UTF8, 0, (dir + "\\*").c_str(), -1, &w[0], wn);
-        WIN32_FIND_DATAW fd; HANDLE h = FindFirstFileW(w.c_str(), &fd);
-        if (h == INVALID_HANDLE_VALUE) return;
-        do {
-            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
-            int n = WideCharToMultiByte(CP_UTF8, 0, fd.cFileName, -1, nullptr, 0, nullptr, nullptr);
-            std::string name((size_t)std::max(0, n - 1), 0); WideCharToMultiByte(CP_UTF8, 0, fd.cFileName, -1, &name[0], n, nullptr, nullptr);
-            std::string lo = lower(name); if (lo.size() > 4 && lo.compare(lo.size() - 4, 4, ".wav") == 0 && name[0] != '.') out.push_back(dir + "\\" + name);
-        } while (FindNextFileW(h, &fd));
-        FindClose(h);
-#else
-        DIR* d = opendir(dir.c_str()); if (!d) return;
-        while (dirent* e = readdir(d)) {
-            std::string name = e->d_name; if (name.empty() || name[0] == '.') continue;
-            std::string lo = lower(name); if (lo.size() <= 4 || lo.compare(lo.size() - 4, 4, ".wav") != 0) continue;
-            struct stat st; std::string full = dir + "/" + name;
-            if (stat(full.c_str(), &st) == 0 && S_ISREG(st.st_mode)) out.push_back(full);
-        }
-        closedir(d);
-#endif
-    }
+    static std::string lower(const std::string& t) { return files::lower(t); }
+    #include "chop_browse.inl"
 
     const recipes::Recipe* chosenRecipe() const
     {
@@ -1113,7 +1045,7 @@ private:
         if (cut.kind == 0) std::snprintf(k, sizeof k, "|e%d", cut.count);
         else if (cut.kind == 1) std::snprintf(k, sizeof k, "|t%.1f", (double)cut.sens);
         else std::snprintf(k, sizeof k, "|b%.2f@%.2f", cut.beats, (double)sn->bpm);
-        editKey_ = s->name + k;
+        editKey_ = s->name + (s->from > 0 ? "@" + std::to_string((int)std::lround(s->from)) : "") + k;
         {
             std::lock_guard<std::mutex> lk(listMu_); auto e = edits_.find(editKey_);
             if (e != edits_.end()) applyEdits(*sn, e->second);
@@ -1236,15 +1168,9 @@ private:
     void loaderLoop()
     {
         int lastIdx = 0, lastMode = -1, lastRecipe = -1; float lastSens = -1, lastBpm = -1;
+        if (wantPicture_) { scanDrives_ = true; rescan(); if (!numFiles()) goTo(atDrives); }   // here, so a slow drive never holds up the MPC
         while (run_.load()) {
-            // a state restore names a file: find it and tell the wrapper which index it is
-            std::string want; { std::lock_guard<std::mutex> lk(listMu_); want.swap(pendingName_); }
-            if (!want.empty()) {
-                rescan(); int found = -1;
-                if (want == "Demo Loop 92") found = 0;
-                else { std::lock_guard<std::mutex> lk(listMu_); for (size_t i = 0; i < files_.size(); ++i) if (baseName(files_[i]) == want) found = (int)i + 1; }
-                if (found >= 0) { p_[pSample].store((float)found); publishIndex_.store(found); lastIdx = -1; }
-            }
+            if (restoreFile()) lastIdx = -1;
             if (stopPlay_.exchange(false)) tellHost(pPlayFlip, 0.f);
             const bool touched = runTaps();
             rollRecipe();
@@ -1253,17 +1179,7 @@ private:
             const int idx = (int)std::lround(param(pSample));
             const int mode = (int)std::lround(param(pChopMode)); const float sens = param(pSens), bpm = param(pBpm);
             bool rebuild = touched || turned;
-            if (idx != lastIdx) {
-                rescan();
-                std::shared_ptr<const Sample> next = demo_; std::string path;
-                { std::lock_guard<std::mutex> lk(listMu_); if (idx > 0 && !files_.empty()) path = files_[std::min<size_t>((size_t)idx - 1, files_.size() - 1)]; }
-                if (!path.empty()) {
-                    auto s = std::make_shared<Sample>();
-                    if (loadWavFile(path, *s)) { s->path = path; s->name = baseName(path); analyse(*s); next = s; }
-                }
-                loaded_ = next; lastIdx = idx; rebuild = true; listStamp_++;
-                std::lock_guard<std::mutex> lk(listMu_); loadedName_ = loaded_->name;
-            }
+            if (idx != lastIdx || next_) { loadChosen(idx); lastIdx = idx; rebuild = true; listStamp_++; }
             if (recipe != lastRecipe) {
                 if (lastRecipe >= 0) {   // these show the recipe's name, cut and pattern
                     if (recipe && lastRecipe && recipe / 1000 != lastRecipe / 1000) tellHost(pRecipe, param(pRecipe));
@@ -1315,8 +1231,9 @@ private:
     std::atomic<uint64_t> blockCount_{0};
     std::vector<Snapshot*> retired_; std::vector<uint64_t> retireStamp_;
     // loader
-    std::vector<std::string> folders_;
+    std::vector<std::string> folders_; std::string media_ = files::mediaFolder();
     mutable std::mutex listMu_; std::vector<std::string> files_; std::string loadedName_ = "Demo Loop 92", pendingName_;
+    std::string loadedPath_, pendingPath_; double loadedFrom_ = 0, pendingFrom_ = 0;   // guarded by listMu_ as well
     std::shared_ptr<const Sample> demo_, loaded_; int loadedIndex_ = 0;
     std::atomic<int> publishIndex_{-1}, numSlices_{16}, detKey_{-1}; std::atomic<float> detBpm_{0};
     std::atomic<bool> run_{false}; std::thread thread_;

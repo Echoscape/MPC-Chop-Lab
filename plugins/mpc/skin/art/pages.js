@@ -83,10 +83,12 @@ button('surprise',508,512,236,106,'SURPRISE ME',29,PINK);button('surprise_all',7
 
 // ---- FIND: the samples
 const FLX=i=>16+(i/6|0)*592,FLY=i=>66+(i%6)*78;
-bg('bg_find',c=>{head(c);for(let i=0;i<12;i++)card(c,FLX(i),FLY(i),584,72);card(c,16,540,900,80);
- T(c,'Your own samples: make a folder named “Chop Lab Samples” next to',34,564,F.s(23),INK,'left',860);T(c,'“VST2 Plugins” on the same drive and put WAV files in it. Then tap Look again.',34,597,F.s(23),INK,'left',860)});
+bg('bg_find',c=>{head(c);for(let i=0;i<12;i++)card(c,FLX(i),FLY(i),584,72);card(c,16,540,584,80)});
+strip('kind',0,0,44,44,4,(c,i)=>{if(i==1){[10,22,34,16,26].forEach((h,k)=>{box(c,3+k*8,22-h/2,5,h,2.5);c.fillStyle=CY;c.fill()})}
+ if(i==2){c.fillStyle=YEL;box(c,3,8,17,12,4);c.fill();box(c,3,12,38,25,4);c.fill()}
+ if(i==3){box(c,8,3,28,38,5);c.fillStyle=PINK;c.fill();c.fillStyle=DARK;[14,20,26].forEach(x=>c.fillRect(x,8,3,8));box(c,13,24,18,11,2);c.fill()}});
 put('file_lit',0,0,584,72,c=>card(c,0,0,584,72,{fill:'rgba(255,79,176,.18)',edge:PINK,width:4}));glass('file',584,72,12);
-button('files_up',1200,66,64,190,'',34,'','u');button('files_down',1200,342,64,190,'',34,'','d');button('refresh',924,540,340,80,'LOOK AGAIN',28,CY);
+button('files_up',1200,66,64,190,'',34,'','u');button('files_down',1200,342,64,190,'',34,'','d');[['part_back','EARLIER'],['part_next','LATER'],['folder_up','FOLDER UP'],['drives','DRIVES',CY],['refresh','LOOK AGAIN']].forEach(([n,t,k],i)=>button(n,608+i*132,540,128,80,t,20,k));
 
 // ---- SOUND
 const FX2=[['Cutoff',0],['Resonance',0],['Drive',0],['Attack',0],['Release',0],['Velocity',0],['Pad 1 note',0],['Flip note',0],['Flip seed',0]],QX=i=>34+(i%3)*414,QY=i=>74+(i/3|0)*92;
