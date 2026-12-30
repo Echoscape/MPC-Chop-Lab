@@ -15,6 +15,8 @@
 //        trigger note is held (Straight, Reverse, Shuffle, Stutter, Half-time, Skip, Random)
 //     -> Recipes: the app's 2,100 chop recipes. While one is chosen it sets the cut, speed and swing, and the
 //        Flip note plays its 16-step pattern. Recipe = Off brings everything back: no other setting is touched.
+//     -> Hand edits: any of the 16 steps can be changed by hand on top of the Flip or recipe (chop, pitch, repeats,
+//        backwards), and the pattern can run without the note: Play Flip, or Play With MPC
 //     -> Chop edits: each chop's start can be moved by hand; the chop before it ends where it now starts
 //     -> FX: state-variable filter (LP/HP/BP), drive, bit crush, lo-fi sample rate, volume.
 //
@@ -64,7 +66,9 @@ enum ParamId {
     pReverse, pAttack, pRelease, pVelSens, pFiltType, pCutoff, pReso, pDrive, pCrush, pLofi,
     pFlip, pFlipSeed, pFlipNote, pSwing, pBpm,
     // 2.7
-    pEditChop, pChopStart, pStartFine, pRecipePack, pRecipe, pSurprise, pSurpriseAll, kNumParams
+    pEditChop, pChopStart, pStartFine, pRecipePack, pRecipe, pSurprise, pSurpriseAll,
+    // 2.8
+    pPlayFlip, pWithMpc, kNumParams
 };
 
 enum class Kind { Float, Int, Bool, Choice };
@@ -99,7 +103,7 @@ inline const std::vector<ParamDef>& params()
         {"drive",    "Drive",      Kind::Float,   0.f, 100.f, 0.f, "%", {}, false, 0},
         {"crush",    "Bit Crush",  Kind::Choice,  0.f, 5.f, 0.f, "", {"Off","12 bit","10 bit","8 bit","6 bit","4 bit"}},
         {"lofi",     "Lo-Fi Rate", Kind::Choice,  0.f, 5.f, 0.f, "", {"Off","26 kHz","22 kHz","16 kHz","11 kHz","8 kHz"}},
-        {"flip",     "Flip",       Kind::Choice,  0.f, 7.f, 0.f, "", {"Off","Straight","Reverse","Shuffle","Stutter","Half-time","Skip","Random"}},
+        {"flip",     "Flip",       Kind::Choice,  0.f, 7.f, 1.f, "", {"Off","Straight","Reverse","Shuffle","Stutter","Half-time","Skip","Random"}},
         {"flipseed", "Flip Seed",  Kind::Int,     1.f, 99.f, 7.f, "", {}},
         {"flipnote", "Flip Note",  Kind::Int,     0.f, 127.f, 24.f, "", {}},
         {"swing",    "Swing",      Kind::Float,  50.f, 75.f, 50.f, "%", {}, false, 0},
@@ -112,6 +116,8 @@ inline const std::vector<ParamDef>& params()
         {"recipe",   "Recipe",     Kind::Int,     0.f, (float)recipes::kPerPack, 0.f, "", {}},  // 0 = Off
         {"surprise", "Surprise Me",Kind::Bool,    0.f, 1.f, 0.f, "", {}},                       // buttons: spring back to Off
         {"surpriseall","Surprise All",Kind::Bool, 0.f, 1.f, 0.f, "", {}},
+        {"playflip", "Play Flip",  Kind::Bool,    0.f, 1.f, 0.f, "", {}},                       // plays now; goes out when the MPC stops
+        {"withmpc",  "With MPC",   Kind::Bool,    0.f, 1.f, 0.f, "", {}},                       // plays whenever the MPC plays
     };
     return p;
 }
@@ -162,6 +168,8 @@ struct Sample {
     float bpm = 0.f;             // detected
     int keyRoot = -1;            // 0..11, -1 unknown
     bool keyMinor = false;
+    std::vector<uint8_t> peaks;  // kPeaks loudnesses along the sample, 0..255, for the picture
+    static constexpr int kPeaks = 2048;
     size_t frames() const { return L.size(); }
 };
 
@@ -264,9 +272,20 @@ inline void makeDemo(Sample& s)
     if (pk > 0.f) { const float g = 0.89f / pk; for (size_t i = 0; i < n; ++i) { s.L[i] *= g; s.R[i] *= g; } }
 }
 
+inline void measurePeaks(Sample& s)
+{
+    const size_t n = s.frames(), P = Sample::kPeaks; std::vector<float> v(P, 0.f); float top = 1e-6f;
+    for (size_t k = 0; k < P; ++k) {
+        for (size_t i = n * k / P, e = std::min(n, std::max(i + 1, n * (k + 1) / P)); i < e; ++i) v[k] = std::max(v[k], std::max(std::fabs(s.L[i]), std::fabs(s.R[i])));
+        top = std::max(top, v[k]);
+    }
+    s.peaks.resize(P); for (size_t k = 0; k < P; ++k) s.peaks[k] = (uint8_t)std::lround(v[k] / top * 255.f);
+}
+
 // Onsets, BPM and key. Runs on the loader thread.
 inline void analyse(Sample& s)
 {
+    measurePeaks(s);
     const size_t N = 1024, H = 512, n = s.frames();
     s.onsets.clear(); s.onsetStrength.clear(); s.bpm = 0.f; s.keyRoot = -1;
     if (n < N * 2) { s.onsets.push_back(0); s.onsetStrength.push_back(1.f); return; }
@@ -386,12 +405,16 @@ struct Cooked {                          // a recipe worked out for one set of s
     std::vector<int8_t> lock;            // semitones that bring an out-of-key chop into the sample's key (empty = none)
 };
 
+struct Step { int slice = -1, pitch = 0, reps = 1; bool rev = false; };   // slice -1 = rest
+struct HandStep { bool on = false; Step s; };                               // a step changed by hand
+
 struct Snapshot {
     std::shared_ptr<const Sample> sample;
     std::vector<uint32_t> start, end;    // slice i = [start[i], end[i])
     std::vector<uint32_t> autoStart;     // where the cut put them, before chop edits
     float bpm = 120.f;                   // detected or overridden
     Cooked recipe;
+    HandStep hand[16]; bool anyHand = false;
 };
 
 // How to cut: one of the Chop Mode choices, or what a recipe asks for.
@@ -576,6 +599,69 @@ inline std::string padName(int chop)   // 0 -> A01
     char b[16]; std::snprintf(b, sizeof b, "%c%02d", 'A' + (chop / 16) % 8, chop % 16 + 1); return b;
 }
 
+// What one of the 16 steps plays: the recipe or the Flip, unless the step was changed by hand.
+inline Step planStep(const Snapshot& sn, int flip, uint32_t seed, int i, long bar)
+{
+    Step st; const int all = (int)sn.start.size(), ns = std::min(16, all); i &= 15;
+    if (ns <= 0) return st;
+    if (sn.hand[i].on) { st = sn.hand[i].s; if (st.slice >= all) st.slice %= all; return st; }
+    if (sn.recipe.on) {
+        if (sn.recipe.step[i] < all) st.slice = sn.recipe.step[i];
+        st.pitch = sn.recipe.pitch[i]; st.reps = std::max(1, sn.recipe.ratchet[i]); return st;
+    }
+    switch (flip) {
+        case 1: st.slice = i % ns; break;
+        case 2: st.slice = ns - 1 - (i % ns); break;
+        case 3: { int perm[16]; for (int k = 0; k < 16; ++k) perm[k] = k;
+                  for (int k = 15; k > 0; --k) { int j = (int)(hash32(seed * 977u + (uint32_t)k) % (uint32_t)(k + 1)); std::swap(perm[k], perm[j]); }
+                  st.slice = perm[i] % ns; break; }
+        case 4: st.slice = i >= 12 ? 12 % ns : (i - (i % 2)) % ns; break;
+        case 5: if (i % 2 == 0) { st.slice = (i / 2) % ns; st.pitch = -12; } break;
+        case 6: if (i == 0 || (hash32(seed * 31u + (uint32_t)i) % 100u) > 30u) st.slice = i % ns; break;
+        case 7: st.slice = (int)(hash32(seed * 7919u + (uint32_t)(bar * 16 + i)) % (uint32_t)ns); break;
+        default: break;
+    }
+    return st;
+}
+
+inline std::string recipeTags(const recipes::Recipe& r)   // at most 31 characters
+{
+    static const char* const cut[8] = {"16 chops", "32 chops", "Hits", "Bars", "1/2 bars", "Beats", "1/8 beats", "1/16 beats"};
+    std::string t = cut[r.cut]; char b[24];
+    if (r.speed) { std::snprintf(b, sizeof b, ", %+d st", r.speed); t += b; }
+    if (r.swing > 52) { std::snprintf(b, sizeof b, ", swing %d%%", r.swing); t += b; }
+    return t;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The picture: everything the MPC's pages show, as small whole numbers. Made by the loader thread, read by the wrapper.
+// ---------------------------------------------------------------------------------------------
+struct PictureNumbers {
+    static constexpr int kCols = 64, kRows = 5, kFiles = 12, kCells = 8;
+    // the loop: each column holds two bars (10 heights each), a colour frame and the number of the chop that starts there
+    int bar[kCols] = {}, tint[kCols] = {}, num[kCols] = {};
+    // the 16 steps: chop 1..128 (0 = rest), 4 x two bars (8 heights each), pitch + 24, marks = repeats-1 | backwards*4 | by hand*8
+    int chop[16] = {}, stepBar[16][4] = {}, pitch[16] = {}, mark[16] = {};
+    int pad[16] = {}, selPad = 0;            // the bank's pads: chop number (0 = none); the picked one 1..16
+    int flipLit = 0, cutLit = 0;             // which Flip and which Chop Mode is in use, 1.. (0 = a recipe's)
+    int packLit = 0, rowLit = 0, cell[kRows][kCells] = {};   // recipes: two steps per cell, 0 = rest, 1..6 = the chop's colour
+    int fileLit = 0;
+};
+struct Picture : PictureNumbers {
+    std::string title, tempo, key, flipName, chops, picked, rowName[kRows], rowTags[kRows], recipePage, file[kFiles], filePage;
+    bool same(const Picture& o) const
+    {
+        return !std::memcmp(static_cast<const PictureNumbers*>(this), static_cast<const PictureNumbers*>(&o), sizeof(PictureNumbers))
+            && title == o.title && tempo == o.tempo && key == o.key && flipName == o.flipName && chops == o.chops && picked == o.picked
+            && std::equal(rowName, rowName + kRows, o.rowName) && std::equal(rowTags, rowTags + kRows, o.rowTags) && recipePage == o.recipePage
+            && std::equal(file, file + kFiles, o.file) && filePage == o.filePage;
+    }
+};
+enum Tap { tapStep, tapWave, tapPad, tapFlip, tapCut, tapPack, tapRow, tapFile, tapDo, kNumTaps };
+enum Do { doNone, doNewFlip, doBack, doClear, doSurprise, doSurpriseAll, doRecipeOff, doRowsUp, doRowsDown, doFilesUp, doFilesDown, doRefresh,
+          doHalfBpm, doDoubleBpm, doNudge /* x8 */, kNumDos = doNudge + 8 };
+enum Tool { toolPlace, toolRepeat, toolPitch, toolReverse };
+
 // ---------------------------------------------------------------------------------------------
 // The engine
 // ---------------------------------------------------------------------------------------------
@@ -615,8 +701,23 @@ public:
     void reset()
     {
         for (auto& v : voices_) v.active = false;
-        ic1L_ = ic2L_ = ic1R_ = ic2R_ = 0; holdL_ = holdR_ = 0; holdPhase_ = 1; flipHeld_ = false; ratLeft_ = 0; volSm_ = -1;
+        ic1L_ = ic2L_ = ic1R_ = ic2R_ = 0; holdL_ = holdR_ = 0; holdPhase_ = 1; flipHeld_ = flipNoteOn_ = latch_ = false; ratLeft_ = 0; volSm_ = -1;
     }
+
+    // --- the MPC's pages ---
+    // A finger on something: queued here, done by the loader thread. what = a Tap, k counts from 1.
+    void tap(int what, int k) { std::lock_guard<std::mutex> lk(tapMu_); if (taps_.size() < 32) taps_.push_back({what, k}); }
+    void dropTaps() { std::lock_guard<std::mutex> lk(tapMu_); taps_.clear(); }
+    void setTool(int t) { tool_.store(t); }
+    void enablePicture() { wantPicture_ = true; }        // before start()
+    bool picture(Picture& out, uint32_t& version) const  // true when it changed since "version"
+    {
+        std::lock_guard<std::mutex> lk(picMu_); if (version == picVersion_) return false;
+        version = picVersion_; out = pic_; return true;
+    }
+    int nowStep() const { return viewStep_.load(std::memory_order_relaxed); }   // 0 = not playing, 1..16
+    int nowSpot() const { return viewSpot_.load(std::memory_order_relaxed); }   // where in the loop, 0 = silent, 1..64
+    int nowChop() const { return viewChop_.load(std::memory_order_relaxed); }   // the chop sounding, 0 = none
 
     // --- names shown for parameter values (UI thread) ---
     std::string sampleName(int index) const
@@ -667,6 +768,13 @@ public:
             out.push_back((uint8_t)c.second.size());
             for (const auto& e : c.second) { out.push_back((uint8_t)e.first); f32(e.second.move); f32(e.second.fine); }
         }
+        // 2.8: the steps changed by hand. 2.7 stops reading before this.
+        if (std::none_of(hand_, hand_ + 16, [](const HandStep& h) { return h.on; })) return;
+        out.push_back('H'); out.push_back(1);
+        for (const HandStep& h : hand_) {
+            out.push_back((uint8_t)((h.on ? 1 : 0) | (h.s.rev ? 2 : 0) | (h.s.reps << 2)));
+            out.push_back((uint8_t)(h.s.slice < 0 ? 255 : h.s.slice)); out.push_back((uint8_t)(int8_t)h.s.pitch);
+        }
     }
     // Always call this on a state load, with n = 0 when the project has no edits (made before 2.7).
     void loadEdits(const uint8_t* d, size_t n)
@@ -674,18 +782,26 @@ public:
         EditMap m; size_t p = 0; bool ok = true;
         auto u16 = [&]() -> size_t { if (p + 2 > n) { ok = false; return 0; } const size_t v = d[p] | ((size_t)d[p + 1] << 8); p += 2; return v; };
         auto f32 = [&]() { uint32_t v = 0; for (int i = 0; i < 4; ++i) v |= (uint32_t)d[p + (size_t)i] << (8 * i); p += 4; float f; std::memcpy(&f, &v, 4); return f; };
-        const size_t contexts = n ? u16() : 0;
+        const size_t contexts = n ? u16() : 0; size_t read = 0;
         for (size_t c = 0; c < contexts && ok; ++c) {
             const size_t kl = u16(); if (!ok || p + kl + 1 > n) break;
             const std::string key(reinterpret_cast<const char*>(d + p), kl); p += kl;
-            const size_t count = d[p++]; if (p + count * 9 > n) break;
+            const size_t count = d[p++]; if (p + count * 9 > n) break; ++read;
             for (size_t i = 0; i < count; ++i) {
                 const int chop = d[p++]; ChopEdit e; e.move = f32(); e.fine = f32();
                 if (chop < 128 && std::isfinite(e.move) && std::isfinite(e.fine))
                     m[key][chop] = {std::max(-100.f, std::min(100.f, e.move)), std::max(-50.f, std::min(50.f, e.fine))};
             }
         }
+        HandStep hs[16];
+        if (ok && read == contexts && p + 50 <= n && d[p] == 'H' && d[p + 1] == 1)
+            for (int i = 0; i < 16; ++i) {
+                const uint8_t* q = d + p + 2 + i * 3; HandStep& h = hs[i];
+                h.on = q[0] & 1; h.s.rev = (q[0] & 2) != 0; h.s.reps = std::max(1, std::min(4, q[0] >> 2));
+                h.s.slice = q[1] < 128 ? q[1] : -1; h.s.pitch = std::max(-24, std::min(24, (int)(int8_t)q[2]));
+            }
         std::lock_guard<std::mutex> lk(listMu_); edits_ = std::move(m); editsLoaded_ = true;
+        std::copy(hs, hs + 16, hand_); stateLoaded_ = true;
     }
     int numFiles() const { std::lock_guard<std::mutex> lk(listMu_); return (int)files_.size(); }
 
@@ -710,7 +826,20 @@ public:
         const int bank = (int)std::lround(param(pBank)), base = (int)std::lround(param(pBaseNote));
         const Cooked* rc = snap && snap->recipe.on ? &snap->recipe : nullptr;
         const int flip = rc ? kFlipRecipe : (int)std::lround(param(pFlip)), flipNote = (int)std::lround(param(pFlipNote));
-        flipOn_ = flip > 0; hostPlaying_ = tr.playing;
+        const bool pattern = flip > 0 || (snap && snap->anyHand);
+        flipOn_ = pattern;
+        {   // Play Flip and With MPC hold the pattern without the note
+            if (tr.playing && !hostPlaying_) lastFiredStep_ = -1000;
+            if (param(pPlayFlip) < 0.5f) playEnded_ = false;
+            else if (!tr.playing && hostPlaying_) { playEnded_ = true; stopPlay_.store(true, std::memory_order_release); }
+            const bool latch = pattern && ((param(pPlayFlip) >= 0.5f && !playEnded_) || (tr.playing && param(pWithMpc) >= 0.5f));
+            if (latch != latch_) {
+                latch_ = latch;
+                if (!flipNoteOn_) { if (latch) startFlip(); else endFlip(); }
+            }
+            flipHeld_ = flipNoteOn_ || latch_;
+        }
+        hostPlaying_ = tr.playing;
         float semis = param(pPitch) + (rc ? rc->speed : 0.f);
         const int kl = (int)std::lround(param(pKeyLock));
         if (kl > 0 && snap && snap->sample->keyRoot >= 0) { int d = ((kl - 1) - snap->sample->keyRoot + 12) % 12; if (d > 6) d -= 12; semis += (float)d; }
@@ -721,6 +850,8 @@ public:
 
         const int aud = audition_.exchange(-1, std::memory_order_acq_rel);   // hear a chop whose start was just moved
         if (aud >= 0 && snap && !tr.playing && aud < (int)snap->start.size()) trigger(snap, aud, -1, false, 0, mono, rev, rate, atk, 0.8f);
+        const int hit = tapPlay_.exchange(-1, std::memory_order_acq_rel);      // a chop or pad touched on the screen
+        if (hit >= 0 && snap && hit < (int)snap->start.size()) trigger(snap, hit, -1, false, 0, mono, rev, rate, atk, 0.8f);
 
         int ev = 0, pos = 0;
         while (pos < frames) {
@@ -729,27 +860,31 @@ public:
             int next = frames; if (ev < nMidi) next = std::max(pos + 1, std::min(frames, midi[ev].offset));
             // flip step boundaries inside [pos, next)
             int seg = next;
-            if (flip > 0 && flipHeld_ && snap) {
+            if (pattern && flipHeld_ && snap) {
                 const int off = nextFlipStep(pos, seg, tr, bpm);
                 if (off >= 0) { if (off > pos) seg = off; else { fireFlip(snap, flip, mono, rev, rate, atk, bpm); advanceFlip(tr, bpm); continue; } }
                 if (ratLeft_ > 0) {   // the rest of a ratcheted step
-                    if (ratWait_ < 1.0) { trigger(snap, std::min(ratSlice_, (int)snap->start.size() - 1), -1, true, 1, true, rev, rate * ratPitch_, atk, 1.f); --ratLeft_; ratWait_ += ratEvery_; continue; }
+                    if (ratWait_ < 1.0) { trigger(snap, std::min(ratSlice_, (int)snap->start.size() - 1), -1, true, 1, true, ratRev_, rate * ratPitch_, atk, 1.f); --ratLeft_; ratWait_ += ratEvery_; continue; }
                     seg = std::min(seg, pos + (int)std::min(ratWait_, 1e6));
                     ratWait_ -= seg - pos;
                 }
             } else ratLeft_ = 0;
             renderVoices(outL, outR, pos, seg, snap, rel, mode);
-            if (flip > 0 && flipHeld_ && !(tr.playing && tr.ppqValid)) freeClock_ += (double)(seg - pos) * bpm / 60.0 / sr_ * 4.0;   // in 16ths
+            if (pattern && flipHeld_ && !(tr.playing && tr.ppqValid)) freeClock_ += (double)(seg - pos) * bpm / 60.0 / sr_ * 4.0;   // in 16ths
             pos = seg;
         }
         while (ev < nMidi) { handleMidi(midi[ev], snap, mode, mono, rev, bank, base, flipNote, rate, atk, velSens); ++ev; }
         applyFx(outL, outR, frames);
+        if (!(pattern && flipHeld_)) viewStep_.store(0, std::memory_order_relaxed);
+        const Voice* top = nullptr; for (const auto& v : voices_) if (v.active && !v.released && (!top || v.age > top->age)) top = &v;
+        viewSpot_.store(top && snap ? 1 + std::max(0, std::min(63, (int)(top->pos * 64.0 / (double)snap->sample->frames()))) : 0, std::memory_order_relaxed);
+        viewChop_.store(top ? top->slice + 1 : 0, std::memory_order_relaxed);
         blockCount_.fetch_add(1, std::memory_order_release);
     }
 
 private:
     struct Voice {
-        bool active = false; int note = -1; bool flip = false;
+        bool active = false; int note = -1, slice = 0; bool flip = false;
         const float* L = nullptr; const float* R = nullptr;
         double pos = 0, inc = 1; double a = 0, b = 0;      // region [a, b)
         bool loop = false, reverse = false, gate = false, released = false;
@@ -763,16 +898,19 @@ private:
         return b;
     }
 
+    void startFlip() { flipStepPending_ = true; freeClock_ = 0; flipStep_ = 0; flipBar_ = 0; pendingK_ = 0; freeStepK_ = -1; }
+    void endFlip() { for (auto& v : voices_) if (v.active && v.flip) v.released = true; }
+
     void handleMidi(const MidiIn& m, Snapshot* snap, int mode, bool mono, bool rev, int bank, int base, int flipNote,
                     double rate, float atk, float velSens)
     {
         const uint8_t st = m.status & 0xF0;
-        if (st == 0xB0 && (m.d1 == 123 || m.d1 == 120)) { for (auto& v : voices_) if (v.active) { v.released = true; if (m.d1 == 120) v.active = false; } flipHeld_ = false; return; }
+        if (st == 0xB0 && (m.d1 == 123 || m.d1 == 120)) { for (auto& v : voices_) if (v.active) { v.released = true; if (m.d1 == 120) v.active = false; } flipNoteOn_ = false; flipHeld_ = latch_; return; }
         const bool on = st == 0x90 && m.d2 > 0, off = st == 0x80 || (st == 0x90 && m.d2 == 0);
         if (!on && !off) return;
         if (m.d1 == flipNote && flipOn_) {
-            if (on) { flipHeld_ = true; flipStepPending_ = true; freeClock_ = 0; flipStep_ = 0; flipBar_ = 0; pendingK_ = 0; freeStepK_ = -1; }
-            else { flipHeld_ = false; for (auto& v : voices_) if (v.active && v.flip) v.released = true; }
+            if (on) { flipNoteOn_ = flipHeld_ = true; startFlip(); }
+            else { flipNoteOn_ = false; flipHeld_ = latch_; if (!latch_) endFlip(); }
             return;
         }
         if (off) { if (mode != 0) for (auto& v : voices_) if (v.active && !v.flip && v.note == m.d1) v.released = true; return; }
@@ -795,7 +933,7 @@ private:
         if ((size_t)slice < snap->recipe.rev.size() && snap->recipe.rev[(size_t)slice]) rev = !rev;
         if ((size_t)slice < snap->recipe.lock.size() && snap->recipe.lock[(size_t)slice]) rate *= std::pow(2.0, snap->recipe.lock[(size_t)slice] / 12.0);
         const Sample& s = *snap->sample;
-        v.active = true; v.note = note; v.flip = flip; v.L = s.L.data(); v.R = s.R.data();
+        v.active = true; v.note = note; v.slice = slice; v.flip = flip; v.L = s.L.data(); v.R = s.R.data();
         v.a = snap->start[(size_t)slice]; v.b = snap->end[(size_t)slice];
         if (v.b - v.a < 8) { v.active = false; return; }
         v.reverse = rev; v.pos = rev ? v.b - 1 : v.a; v.inc = rate;
@@ -845,32 +983,12 @@ private:
     void fireFlip(Snapshot* snap, int flip, bool mono, bool rev, double rate, float atk, double bpm)
     {
         (void)mono; ratLeft_ = 0;
-        if (flip == kFlipRecipe) {
-            const Cooked& rc = snap->recipe; const int k = flipStep_ & 15, sl = rc.step[k];
-            if (sl < 0 || sl >= (int)snap->start.size()) return;
-            const double p = std::pow(2.0, rc.pitch[k] / 12.0);
-            trigger(snap, sl, -1, true, 1, true, rev, rate * p, atk, 1.f);
-            if (rc.ratchet[k] > 1) { ratLeft_ = rc.ratchet[k] - 1; ratSlice_ = sl; ratPitch_ = p; ratEvery_ = ratWait_ = sr_ * 15.0 / std::max(20.0, bpm) / rc.ratchet[k]; }
-            return;
-        }
-        const int ns = std::min<int>(16, (int)snap->start.size());
-        if (ns <= 0) return;
-        const uint32_t seed = (uint32_t)std::lround(param(pFlipSeed));
-        const int i = flipStep_;
-        int slice = i % ns; bool play = true;
-        switch (flip) {
-            case 1: slice = i % ns; break;
-            case 2: slice = ns - 1 - (i % ns); break;
-            case 3: { int perm[16]; for (int k = 0; k < 16; ++k) perm[k] = k;
-                      for (int k = 15; k > 0; --k) { int j = (int)(hash32(seed * 977u + (uint32_t)k) % (uint32_t)(k + 1)); std::swap(perm[k], perm[j]); }
-                      slice = perm[i] % ns; break; }
-            case 4: slice = (i - (i % 2)) % ns; if (i >= 12) slice = 12 % ns; break;
-            case 5: play = (i % 2) == 0; slice = (i / 2) % ns; break;
-            case 6: play = i == 0 || (hash32(seed * 31u + (uint32_t)i) % 100u) > 30u; slice = i % ns; break;
-            case 7: slice = (int)(hash32(seed * 7919u + (uint32_t)(flipBar_ * 16 + i)) % (uint32_t)ns); break;
-            default: break;
-        }
-        if (play) trigger(snap, slice, -1, true, 1, true, rev, flip == 5 ? rate * 0.5 : rate, atk, 1.f);
+        const Step st = planStep(*snap, flip == kFlipRecipe ? 0 : flip, (uint32_t)std::lround(param(pFlipSeed)), flipStep_, flipBar_);
+        viewStep_.store((flipStep_ & 15) + 1, std::memory_order_relaxed); viewBar_.store(flipBar_, std::memory_order_relaxed);
+        if (st.slice < 0) return;
+        const double p = std::pow(2.0, st.pitch / 12.0); if (st.rev) rev = !rev;
+        trigger(snap, st.slice, -1, true, 1, true, rev, rate * p, atk, 1.f);
+        if (st.reps > 1) { ratLeft_ = st.reps - 1; ratSlice_ = st.slice; ratPitch_ = p; ratRev_ = rev; ratEvery_ = ratWait_ = sr_ * 15.0 / std::max(20.0, bpm) / st.reps; }
     }
 
     void renderVoices(float* L, float* R, int from, int to, Snapshot* snap, float rel, int)
@@ -999,6 +1117,7 @@ private:
         {
             std::lock_guard<std::mutex> lk(listMu_); auto e = edits_.find(editKey_);
             if (e != edits_.end()) applyEdits(*sn, e->second);
+            for (int i = 0; i < 16; ++i) { sn->hand[i] = hand_[i]; sn->anyHand |= hand_[i].on; }
         }
         if (rc) {
             cookRecipe(*rc, (int)sn->start.size(), s->keyMinor, sn->recipe);
@@ -1029,15 +1148,26 @@ private:
     void rollRecipe()
     {
         const bool all = param(pSurpriseAll) >= 0.5f; if (!all && param(pSurprise) < 0.5f) return;
-        const int pack = (int)std::lround(param(pRecipePack)), cur = (int)std::lround(param(pRecipe));
-        const int count = all ? recipes::kNumPacks * recipes::kPerPack : recipes::kPerPack;
-        const int now = cur <= 0 ? -1 : (all ? pack * recipes::kPerPack : 0) + cur - 1;
-        dice_ = hash32(dice_ + 0x9E3779B9u + (uint32_t)std::chrono::steady_clock::now().time_since_epoch().count());
-        int pick = (int)(dice_ % (uint32_t)count); if (pick == now) pick = (pick + 1) % count;
-        if (all) tellHost(pRecipePack, (float)(pick / recipes::kPerPack));
-        tellHost(pRecipe, (float)(pick % recipes::kPerPack + 1));
+        roll(all, (int)std::lround(param(pRecipePack)));
         tellHost(pSurprise, 0.f); tellHost(pSurpriseAll, 0.f);
     }
+    void roll(bool all, int pack)
+    {
+        const int cur = (int)std::lround(param(pRecipe));
+        const int count = all ? recipes::kNumPacks * recipes::kPerPack : recipes::kPerPack;
+        const int now = cur <= 0 ? -1 : (all ? pack * recipes::kPerPack : 0) + cur - 1;
+        int pick = (int)(dice() % (uint32_t)count); if (pick == now) pick = (pick + 1) % count;
+        setRecipe(all ? pick / recipes::kPerPack : pack, pick % recipes::kPerPack + 1);
+    }
+    void setRecipe(int pack, int recipe)   // recipe 1..100, 0 = Off
+    {
+        if ((int)std::lround(param(pRecipePack)) != pack) tellHost(pRecipePack, (float)pack);
+        tellHost(pRecipe, (float)recipe);
+    }
+    uint32_t dice() { return dice_ = hash32(dice_ + 0x9E3779B9u + (uint32_t)std::chrono::steady_clock::now().time_since_epoch().count()); }
+
+    // ---- the MPC's pages: taps, going back, and the picture ----
+    #include "chop_pages.inl"
 
     // Chop Start and Start Fine always show the selected chop. A value that differs from what was last shown is a
     // move by the user (or automation). Returns true when the slices have to be rebuilt.
@@ -1115,11 +1245,14 @@ private:
                 else { std::lock_guard<std::mutex> lk(listMu_); for (size_t i = 0; i < files_.size(); ++i) if (baseName(files_[i]) == want) found = (int)i + 1; }
                 if (found >= 0) { p_[pSample].store((float)found); publishIndex_.store(found); lastIdx = -1; }
             }
+            if (stopPlay_.exchange(false)) tellHost(pPlayFlip, 0.f);
+            const bool touched = runTaps();
             rollRecipe();
+            const bool turned = watchFlip();
             const int recipe = param(pRecipe) < 0.5f ? 0 : (int)std::lround(param(pRecipePack)) * 1000 + (int)std::lround(param(pRecipe));
             const int idx = (int)std::lround(param(pSample));
             const int mode = (int)std::lround(param(pChopMode)); const float sens = param(pSens), bpm = param(pBpm);
-            bool rebuild = false;
+            bool rebuild = touched || turned;
             if (idx != lastIdx) {
                 rescan();
                 std::shared_ptr<const Sample> next = demo_; std::string path;
@@ -1128,7 +1261,7 @@ private:
                     auto s = std::make_shared<Sample>();
                     if (loadWavFile(path, *s)) { s->path = path; s->name = baseName(path); analyse(*s); next = s; }
                 }
-                loaded_ = next; lastIdx = idx; rebuild = true;
+                loaded_ = next; lastIdx = idx; rebuild = true; listStamp_++;
                 std::lock_guard<std::mutex> lk(listMu_); loadedName_ = loaded_->name;
             }
             if (recipe != lastRecipe) {
@@ -1144,7 +1277,8 @@ private:
             if (rebuild || edited) { publish(makeSnap(loaded_)); syncEdits(true); if (recipeText_) { recipeText_ = false; tellHost(pChopMode, param(pChopMode)); } }
             auditionEdit();
             collect();
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            if (wantPicture_) draw();
+            std::this_thread::sleep_for(std::chrono::milliseconds(wantPicture_ ? 15 : 25));
         }
     }
 
@@ -1165,6 +1299,17 @@ private:
     int auditionChop_ = 0; bool auditionDirty_ = false; std::chrono::steady_clock::time_point lastEdit_{}, lastAudition_{};
     std::vector<int8_t> lock_; std::string lockFor_; std::shared_ptr<const Sample> lockSample_;
     uint32_t dice_ = 1; bool recipeText_ = false; std::function<void(int, float)> publishParam_;
+    // the pattern without the note (audio thread), and what the pages show of it
+    bool flipNoteOn_ = false, latch_ = false, playEnded_ = false, ratRev_ = false; std::atomic<bool> stopPlay_{false};
+    std::atomic<int> viewStep_{0}, viewSpot_{0}, viewChop_{0}, tapPlay_{-1}, tool_{0}; std::atomic<long> viewBar_{0};
+    // steps changed by hand (guarded by listMu_), taps, and the pages (loader thread)
+    HandStep hand_[16]; std::atomic<bool> stateLoaded_{false};
+    struct TapAt { int what, k; };
+    mutable std::mutex tapMu_; std::vector<TapAt> taps_;
+    std::vector<FlipState> past_; FlipState last_; std::chrono::steady_clock::time_point lastFlipMove_{};
+    int settle_ = -1; bool cleanSoon_ = false, offRecipe_ = false;
+    int browsePack_ = 0, topRow_ = 0, topFile_ = 0, listStamp_ = 0;
+    bool wantPicture_ = false; mutable std::mutex picMu_; Picture pic_; uint32_t picVersion_ = 1; std::string rowsFor_;
     // snapshots
     std::atomic<Snapshot*> cur_{nullptr}; std::atomic<Snapshot*> inUse_{nullptr}; Snapshot* lastSnap_ = nullptr;
     std::atomic<uint64_t> blockCount_{0};

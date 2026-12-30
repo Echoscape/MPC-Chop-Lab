@@ -15,10 +15,10 @@
 
 static VstTimeInfo gTime; static bool gPlaying = false;
 #include <atomic>
-static std::atomic<int> gAutomated[64];
+static std::atomic<int> gAutomated[512];
 static VstIntPtr hostCb(AEffect*, VstInt32 op, VstInt32 idx, VstIntPtr, void*, float)
 {
-    if (op == audioMasterAutomate && idx >= 0 && idx < 64) ++gAutomated[idx];
+    if (op == audioMasterAutomate && idx >= 0 && idx < 512) ++gAutomated[idx];
     if (op == audioMasterVersion) return 2400;
     if (op == audioMasterGetTime) return (VstIntPtr)&gTime;
     return 0;
@@ -41,7 +41,7 @@ int main(int argc, char** argv)
     D(effGetVendorString, 0, 0, s); std::printf("vendor=%s ", s); CHECK(!std::strcmp(s, "ECHOSCAPE"), "vendor");
     std::printf("uid=%c%c%c%c params=%d in=%d out=%d synth=%d\n", (fx->uniqueID >> 24) & 255, (fx->uniqueID >> 16) & 255, (fx->uniqueID >> 8) & 255, fx->uniqueID & 255,
                 fx->numParams, fx->numInputs, fx->numOutputs, !!(fx->flags & effFlagsIsSynth));
-    CHECK(fx->numParams == 32 && fx->numOutputs == 2 && (fx->flags & effFlagsIsSynth), "shape");
+    CHECK(fx->numParams >= 34 && fx->numOutputs == 2 && (fx->flags & effFlagsIsSynth), "shape");
     for (int i = 0; i < fx->numParams; ++i) {
         char n[64] = {0}, d[64] = {0}, l[64] = {0};
         D(effGetParamName, i, 0, n); D(effGetParamDisplay, i, 0, d); D(effGetParamLabel, i, 0, l);

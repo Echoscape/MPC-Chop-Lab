@@ -1,4 +1,4 @@
-ECHOSCAPE CHOP LAB 2.7 for Akai MPC
+ECHOSCAPE CHOP LAB 2.8 for Akai MPC
 ===================================
 
 What it is
@@ -36,6 +36,22 @@ Playing it
   Straight, Reverse, Shuffle, Stutter, Half-time, Skip or Random first, or
   choose a Recipe).
 
+New in 2.8: pages you can see your loop on
+  FLIP     Top: your loop, cut into coloured, numbered chops. Below: the 16 steps
+           they are rearranged into. Tap a chop to pick it, tap a step to put it
+           there (again to empty it). Repeat, Pitch and Backwards change what a
+           tap on a step does. New Flip makes a new order, Back undoes.
+           Play Flip plays it without holding a note and goes out when the MPC
+           stops. Play With The MPC plays it whenever the MPC plays.
+  CHOP     How the loop is cut, where the picked chop starts, tempo, pitch, and
+           the 16 pads in their colours.
+  RECIPES  Packs on the left. Each line shows the 16 steps that recipe makes from
+           your loop. Tap one to use it.
+  FIND     Your samples. Tap one to load it.
+  SOUND    Filter, drive, envelope, lo-fi and the note settings.
+  Steps you change by hand are saved with the project. A new Chop Lab starts on
+  Straight, so there is something to see; older projects open as they were.
+
 New in 2.7
   Edit a chop's start (CHOP page): stop the MPC, hit a pad, then turn Chop
   Start (as far as the chops either side) and Start Fine (up to 50 ms either
@@ -55,11 +71,12 @@ Parameters
   (Poly/Mono), Reverse, Attack, Release, Vel Sens, Filter (LP/HP/BP), Cutoff,
   Resonance, Drive, Bit Crush, Lo-Fi Rate, Flip, Flip Seed, Flip Note, Swing,
   BPM (Auto shows the detected tempo; set a value to override it), Edit Chop,
-  Chop Start, Start Fine, Recipe Pack, Recipe, Surprise Me, Surprise All.
+  Chop Start, Start Fine, Recipe Pack, Recipe, Surprise Me, Surprise All, Play Flip,
+  With MPC.
 
 Limits
   WAV only, up to 32 seconds per file (longer files are cut). Starring and
-  searching recipes, and locked steps, are in the app only. 2.7 has not been
+  searching recipes, and locked steps, are in the app only. 2.8 has not been
   tested on real MPC hardware yet: please report problems on GitHub.
 
 https://github.com/Echoscape/MPC-Chop-Lab  |  https://www.thumpermusic.us/

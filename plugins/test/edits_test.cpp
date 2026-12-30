@@ -65,6 +65,7 @@ int main()
     { Engine x; x.start(); x.prepare(44100); for (int i = 0; i < kNumParams; ++i) x.setParam(i, saved[i]); x.loadEdits(blob.data(), blob.size()); nap(); CHECK(std::fabs(at(x) - keep) < 0.002, "fresh instance"); }
     e.loadEdits(nullptr, 0); nap(); std::vector<uint8_t> none; e.saveEdits(none); CHECK(none.size() == 2, "2.0 project clears edits");
     e.setParam(pChopStart, 0); e.setParam(pEditChop, 0); nap();
+    e.setParam(pFlip, 0); nap(200);
     // every pack: the Flip note plays the recipe with Flip = Off; Off gives silence again and leaves settings alone
     play(e, 1.0, {});
     for (int p = 0; p < recipes::kNumPacks; ++p) {

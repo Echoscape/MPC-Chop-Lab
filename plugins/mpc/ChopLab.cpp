@@ -10,6 +10,11 @@
 // MPC's sequencer. Pick a Recipe (2,100 of them, in 21 packs) and the Flip note plays that instead.
 // Hit a pad, then turn Chop Start / Start Fine to move where its chop begins.
 //
+// 2.8 has touch pages that show the loop, its chops and the 16 steps they are rearranged into (skin/). An MPC page can only
+// show parameters, so everything on the screen is one: "shown" parameters the plugin sets for pictures and words to follow,
+// and "tap" parameters the buttons set. They come after the engine's 34 and are never automated. Build with
+// CHOP_NO_SCREEN to leave them out (plugins for other hosts).
+//
 // Samples: Chop Lab lists every .wav it finds in
 //   1. "Chop Lab Samples", a folder beside your "VST2 Plugins" folder on the same drive, and
 //   2. Content/Samples inside the plugin folder.
@@ -21,6 +26,28 @@
 #include "mpc_plugin.h"
 #include "chop_engine.h"
 
+#ifndef CHOP_NO_SCREEN
+// Everything on the MPC's pages. The order is permanent (an MPC project keeps values by place): append only, and put any
+// new sound parameter after these too.
+namespace view {
+using P = chop::Picture;
+enum Id {
+    vTool = chop::kNumParams,          // what a tap on a step does: a chop::Tool
+    vTap,                              // x9 taps, see kTapSize. 0 = no finger
+    vStep = vTap + chop::kNumTaps,     // shown: the step playing, 0 = none
+    vSpot,                             // shown: where in the loop it is, 0 = silent
+    vPadLit, vSelPad, vFlipLit, vCutLit, vPackLit, vRowLit, vFileLit,
+    vTitle, vTempo, vKey, vFlipName, vChops, vPicked, vRecipePage, vFilePage,   // shown words
+    vRowName, vRowTags = vRowName + P::kRows, vFile = vRowTags + P::kRows,
+    vBar = vFile + P::kFiles, vTint = vBar + P::kCols, vNum = vTint + P::kCols,
+    vChop = vNum + P::kCols, vStepBar = vChop + 16, vPitch = vStepBar + 64, vMark = vPitch + 16, vPad = vMark + 16,
+    vCell = vPad + 16, kTotal = vCell + P::kRows * P::kCells
+};
+static const char* const kTapName[chop::kNumTaps] = {"Step Tap", "Wave Tap", "Pad Tap", "Flip Tap", "Cut Tap", "Pack Tap", "Row Tap", "File Tap", "Do Tap"};
+static const int kTapSize[chop::kNumTaps] = {16, P::kCols, 16, 7, 7, chop::recipes::kNumPacks, P::kRows, P::kFiles, chop::kNumDos - 1};
+}
+#endif
+
 class ChopLab : public mpc::Plugin
 {
 public:
@@ -30,7 +57,7 @@ public:
         i.name = "Chop Lab";
         i.vendor = "ECHOSCAPE";
         i.uniqueId = MPC_FOURCC('E', 'c', 'C', 'L');   // == "uid" in plugin.json
-        i.version = 2700;
+        i.version = 2800;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -61,6 +88,10 @@ public:
             if (std::string(d.id) == "attack") p.skew = 0.4f;
             addParam(p);
         }
+#ifndef CHOP_NO_SCREEN
+        addPageParams();
+        engine_.enablePicture();
+#endif
         // Sample folders: <drive>/Chop Lab Samples (beside "VST2 Plugins") and Content/Samples.
         std::vector<std::string> dirs;
         const std::string pf = mpc::pluginFolder();
@@ -76,11 +107,38 @@ public:
         engine_.start();
     }
 
-    ~ChopLab() override { engine_.stop(); }
+    ~ChopLab() override
+    {
+#ifndef CHOP_NO_SCREEN
+        quit_.store(true); if (screen_.joinable()) screen_.join();
+#endif
+        engine_.stop();
+    }
 
-    void prepare(double sampleRate, int) override { syncAll(); engine_.prepare(sampleRate); }
+    void prepare(double sampleRate, int) override
+    {
+        syncAll(); engine_.prepare(sampleRate);
+#ifndef CHOP_NO_SCREEN
+        // started here, not in the constructor: the MPC also makes instances only to read the plugin's details
+        if (!screen_.joinable()) screen_ = std::thread([this] { screenLoop(); });
+#endif
+    }
     void reset() override { syncAll(); engine_.reset(); }
-    void parameterChanged(int index, float plainValue) override { engine_.setParam(index, plainValue); }
+    void parameterChanged(int index, float plainValue) override
+    {
+        if (index < chop::kNumParams) { engine_.setParam(index, plainValue); return; }
+#ifndef CHOP_NO_SCREEN
+        const int k = (int)std::lround(plainValue);
+        if (index == view::vTool) engine_.setTool(k);
+        else if (index >= view::vTap && index < view::vStep && k > 0) {
+            // The MPC sends one tap as two presses, 30-140 ms apart: the second one doesn't count.
+            const int t = index - view::vTap;
+            const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+            if (lastTap_[t].load() == k && now - tapTime_[t].load() < 190) return;
+            lastTap_[t].store(k); tapTime_[t].store(now); engine_.tap(t, k);
+        }
+#endif
+    }
 
     void process(mpc::ProcessContext& ctx) override
     {
@@ -105,10 +163,16 @@ public:
         std::fill(L, L + ctx.numFrames, 0.0f);
         if (R != L) std::fill(R, R + ctx.numFrames, 0.0f);
         engine_.process(L, R, ctx.numFrames, midiBuf_, nMidi, tr);
+#ifndef CHOP_NO_SCREEN
+        awake_.store(true, std::memory_order_relaxed);
+#endif
     }
 
     bool formatValue(int index, float v, std::string& out) override
     {
+#ifndef CHOP_NO_SCREEN
+        if (index >= view::vTitle && index < view::vBar) { std::lock_guard<std::mutex> lk(wordsMu_); out = words_[index - view::vTitle]; return true; }
+#endif
         switch (index)
         {
             case chop::pSample:
@@ -172,6 +236,10 @@ public:
         else if (d[2] != 1) return;
         engine_.restoreSampleByName(std::string(reinterpret_cast<const char*>(d + at), len));
         engine_.loadEdits(d + at + len, n - at - len);
+        set(chop::pPlayFlip, 0.f);   // a project never opens playing
+#ifndef CHOP_NO_SCREEN
+        engine_.dropTaps(); refresh_.store(true);
+#endif
     }
 
 private:
@@ -189,6 +257,76 @@ private:
     }
 
     void syncAll() { for (int i = 0; i < chop::kNumParams; ++i) engine_.setParam(i, get(i)); }
+
+#ifndef CHOP_NO_SCREEN
+    void addPageParams()
+    {
+        using namespace view;
+        auto quiet = [this](mpc::Param p) { p.automatable = false; addParam(p); };
+        auto step = [&](const std::string& id, const std::string& name, int n) { quiet(mpc::intParam(id.c_str(), name.c_str(), 0, n - 1, 0)); };
+        auto text = [&](const std::string& id, const std::string& name) { quiet(mpc::floatParam(id.c_str(), name.c_str(), 0.f, 1.f, 0.f, "", 3)); };
+        auto steps = [&](const char* id, const char* name, int count, int n) { for (int i = 1; i <= count; ++i) step(id + std::to_string(i), name + std::to_string(i), n); };
+        auto texts = [&](const char* id, const char* name, int count) { for (int i = 1; i <= count; ++i) text(id + std::to_string(i), name + std::to_string(i)); };
+        quiet(mpc::choiceParam("ui_tool", "Step Tool", {"Place", "Repeat", "Pitch", "Backwards"}, 0));
+        for (int t = 0; t < chop::kNumTaps; ++t) step("ui_tap" + std::to_string(t + 1), kTapName[t], kTapSize[t] + 1);
+        step("ui_step", "Now Step", 17); step("ui_spot", "Now Spot", P::kCols + 1); step("ui_padlit", "Now Pad", 17); step("ui_selpad", "Sel Pad", 17);
+        step("ui_flip", "Flip Lit", 8); step("ui_cut", "Cut Lit", 8); step("ui_pack", "Pack Lit", chop::recipes::kNumPacks + 1);
+        step("ui_row", "Row Lit", P::kRows + 1); step("ui_file", "File Lit", P::kFiles + 1);
+        text("ui_title", "Title"); text("ui_tempo", "Tempo"); text("ui_key", "Key"); text("ui_fname", "Flip Name"); text("ui_chops", "Chops");
+        text("ui_picked", "Picked"); text("ui_rpage", "Recipe Page"); text("ui_fpage", "File Page");
+        texts("ui_rname", "Row Name ", P::kRows); texts("ui_rtags", "Row Tags ", P::kRows); texts("ui_fline", "File ", P::kFiles);
+        steps("ui_bar", "Bar ", P::kCols, 100); steps("ui_tint", "Tint ", P::kCols, 90); steps("ui_num", "Num ", P::kCols, 129);
+        steps("ui_chop", "Step Chop ", 16, 129); steps("ui_sbar", "Step Bar ", 64, 64); steps("ui_pit", "Step Pit ", 16, 49); steps("ui_mark", "Step Mark ", 16, 16);
+        steps("ui_pad", "Pad ", 16, 129); steps("ui_cell", "Cell ", P::kRows * P::kCells, 49);
+    }
+
+    // Keeps the pages up to date. The MPC redraws something only when it is told its value changed, and telling it can wait on
+    // the screen, so this has its own thread and never holds a lock while telling. Only what changed is sent: the moving marks
+    // up to 30 times a second, everything else at most 8 times a second.
+    void screenLoop()
+    {
+        using namespace view;
+        chop::Picture p; uint32_t version = 0; bool pending = false; int wait = 0;
+        while (!quit_.load())
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(30));
+            if (!awake_.load(std::memory_order_relaxed)) continue;      // the MPC is still loading us
+            show(vStep, engine_.nowStep()); show(vSpot, engine_.nowSpot());
+            { const int c = engine_.nowChop(); int lit = 0; for (int i = 0; c && i < 16 && !lit; ++i) if (p.pad[i] == c) lit = i + 1; show(vPadLit, lit); }
+            if (engine_.picture(p, version)) pending = true;
+            if (refresh_.exchange(false)) pending = true;   // a project load wrote over what is shown
+            if (wait > 0) { --wait; continue; }
+            if (!pending) continue;
+            pending = false; wait = 3;
+            show(vSelPad, p.selPad); show(vFlipLit, p.flipLit); show(vCutLit, p.cutLit); show(vPackLit, p.packLit); show(vRowLit, p.rowLit); show(vFileLit, p.fileLit);
+            say(vTitle, p.title); say(vTempo, p.tempo); say(vKey, p.key); say(vFlipName, p.flipName); say(vChops, p.chops); say(vPicked, p.picked);
+            say(vRecipePage, p.recipePage); say(vFilePage, p.filePage);
+            for (int i = 0; i < P::kRows; ++i) { say(vRowName + i, p.rowName[i]); say(vRowTags + i, p.rowTags[i]); }
+            for (int i = 0; i < P::kFiles; ++i) say(vFile + i, p.file[i]);
+            for (int i = 0; i < 16; ++i) {
+                show(vChop + i, p.chop[i]); show(vPitch + i, p.pitch[i]); show(vMark + i, p.mark[i]); show(vPad + i, p.pad[i]);
+                for (int b = 0; b < 4; ++b) show(vStepBar + i * 4 + b, p.stepBar[i][b]);
+            }
+            for (int c = 0; c < P::kCols; ++c) { show(vBar + c, p.bar[c]); show(vTint + c, p.tint[c]); show(vNum + c, p.num[c]); }
+            for (int i = 0; i < P::kRows * P::kCells; ++i) show(vCell + i, p.cell[i / P::kCells][i % P::kCells]);
+        }
+    }
+    void show(int index, int value)
+    {
+        if (quit_.load() || getInt(index) == value) return;
+        setNormalised(index, param(index).toNormalised((float)value)); notifyHostParameterChanged(index);
+    }
+    void say(int index, const std::string& now)   // the value steps along with the words, so the MPC reads them again
+    {
+        { std::lock_guard<std::mutex> lk(wordsMu_); std::string& was = words_[index - view::vTitle]; if (was == now) return; was = now; }
+        const float v = getNormalised(index) + 0.0625f;
+        setNormalised(index, v > 0.95f ? 0.0625f : v); notifyHostParameterChanged(index);
+    }
+
+    std::thread screen_; std::atomic<bool> quit_{false}, awake_{false}, refresh_{false};
+    std::mutex wordsMu_; std::string words_[view::vBar - view::vTitle];
+    std::atomic<int> lastTap_[chop::kNumTaps] = {}; std::atomic<int64_t> tapTime_[chop::kNumTaps] = {};
+#endif
 
     static constexpr int kMaxEvents = 1024;
     chop::Engine engine_;
