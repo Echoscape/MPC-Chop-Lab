@@ -284,13 +284,15 @@ bool st_load(const clap_plugin_t* p, const clap_istream_t* is)
     if (b.size() < 8 || std::memcmp(b.data(), "CLB2", 4)) return false;
     uint32_t c; std::memcpy(&c, b.data() + 4, 4); size_t pos = 8;
     for (uint32_t i = 0; i < c && pos + 4 <= b.size(); ++i, pos += 4) { float v; std::memcpy(&v, b.data() + pos, 4); if (i < (uint32_t)kNumParams) setValue(s, (int)i, v); }
+    std::string name;
     if (pos + 4 <= b.size()) {
         uint32_t nl; std::memcpy(&nl, b.data() + pos, 4); pos += 4;
-        if (pos + nl <= b.size()) { s->engine.restoreSampleByName(std::string((const char*)b.data() + pos, nl)); pos += nl; }
+        if (pos + nl <= b.size()) { name.assign((const char*)b.data() + pos, nl); pos += nl; }
         else pos = b.size();
     }
     pos = std::min(pos, b.size());
     s->engine.loadEdits(b.data() + pos, b.size() - pos);
+    s->engine.restoreSampleByName(name);
     if (s->host) { auto* hp = (const clap_host_params_t*)s->host->get_extension(s->host, CLAP_EXT_PARAMS); if (hp) hp->rescan(s->host, CLAP_PARAM_RESCAN_VALUES | CLAP_PARAM_RESCAN_TEXT); }
     return true;
 }

@@ -4,7 +4,7 @@
   F1 FLIP      the loop as coloured chops, the 16 steps they are rearranged into (tap to change), flip styles
   F2 CHOP      how the loop is cut, moving a chop's start, tempo, pitch, and the 16 pads
   F3 RECIPES   21 packs, and what each recipe does to the 16 steps
-  F4 FIND      the samples
+  F4 FIND      the samples: any folder on any drive, WAV or MP3
   F5 SOUND     filter, drive, envelope, lo-fi, notes
 
 The pictures are drawn by art/pages.js (node skin/art/render.js) into images/, with their places in layout.json.
@@ -193,7 +193,8 @@ class Pages:
 LEFT, RIGHT, MID = "left verticallyCentred", "right verticallyCentred", "horizontallyCentred verticallyCentred"
 FLIP_X = [34 + i * 136 for i in range(7)]
 DO = {n: i + 1 for i, n in enumerate(["new", "back", "clear", "surprise", "any", "off", "rows_up", "rows_down", "files_up", "files_down", "refresh", "half", "double"])}
-DOS, NUDGE = 22, 14                                      # chop::kNumDos, chop::doNudge
+DO.update(folder_up=22, drives=23, part_back=24, part_next=25, save_chops=26)
+DOS, NUDGE = 27, 14                                      # chop::kNumDos, chop::doNudge
 CHOP_SLIDERS = ["Pitch", "Sensitivity", "Volume", "Key Lock", "BPM", "Swing"]
 SOUND_SLIDERS = ["Cutoff", "Resonance", "Drive", "Attack", "Release", "Vel Sens", "Base Note", "Flip Note", "Flip Seed"]
 SOUND_CHOICES = [("Filter", 4), ("Bit Crush", 6), ("Lo-Fi Rate", 6), ("Choke", 2)]
@@ -301,12 +302,16 @@ def tabs(g):
     for i in range(12):
         x, y = 16 + (i // 6) * 592, 66 + (i % 6) * 78
         g.picture("file_lit", [g.when(i + 1, 13, "File Lit")], x, y)
-        g.value("File %d" % (i + 1), x + 20, y + 8, 544, 56, 42, INK, LEFT)
+        g.follow("kind", "Kind %d" % (i + 1), x + 14, y + 14)
+        g.value("File %d" % (i + 1), x + 70, y + 8, 500, 56, 42, INK, LEFT)
         g.press("file", "File Tap", i + 1, 13, x, y)
     do(g, "files_up", "files_up")
     do(g, "files_down", "files_down")
     g.value("File Page", 1194, 280, 76, 40, 30, SOFT)
-    do(g, "refresh", "refresh")
+    g.value("Where", 34, 546, 560, 36, 32, INK, LEFT)
+    g.value("Part", 34, 582, 560, 32, 28, SOFT, LEFT, "SemiBold")
+    for name in ("part_back", "part_next", "folder_up", "drives", "refresh", "save_chops"):
+        do(g, name, name)
     yield g.tab(3, "FIND")
     # SOUND
     head(g, "bg_sound")

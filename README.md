@@ -42,11 +42,11 @@ A sample finder, analyzer, chopper and sequencer built around the **Akai MPC Liv
 | [Chop-Lab-2.9.0-Android.apk](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.9.0/Chop-Lab-2.9.0-Android.apk) | Android 6.0 or later |
 | [Chop-Lab-2.9.0-Web.zip](https://github.com/Echoscape/Echoscape-MPC-plugin-manager/raw/main/downloads/chop-lab/2.9.0/Chop-Lab-2.9.0-Web.zip) | Runs in a browser: open index.html (Chrome or Edge) |
 
-### The plugin: 2.8.0 for MPC, 2.7.0 for Windows DAWs
+### The plugin: 2.9.0 for MPC, 2.7.0 for Windows DAWs
 
 | File | For |
 |---|---|
-| [Chop-Lab-2.8.0-MPC.zip](releases/Chop-Lab-2.8.0-MPC.zip) | Every standalone MPC that runs instrument plugins (32-bit and 64-bit), and the MPC desktop software |
+| [Chop-Lab-2.9.0-MPC.zip](releases/Chop-Lab-2.9.0-MPC.zip) | Every standalone MPC that runs instrument plugins (32-bit and 64-bit), and the MPC desktop software |
 | [Chop-Lab-2.7.0-Windows-VST3.zip](releases/Chop-Lab-2.7.0-Windows-VST3.zip) | Windows 64-bit DAWs, VST3 |
 | [Chop-Lab-2.7.0-Windows-CLAP.zip](releases/Chop-Lab-2.7.0-Windows-CLAP.zip) | Windows 64-bit DAWs, CLAP |
 | [Chop-Lab-2.7.0-Windows-VST2.zip](releases/Chop-Lab-2.7.0-Windows-VST2.zip) | Windows 64-bit DAWs, VST2 |
@@ -161,7 +161,7 @@ The code is `web/breaks.js`; `python3 tools/inject-handheld.py` copies it into `
 
 A native sample-chopper instrument built on the same ideas as the app, sharing one C++ engine (`plugins/engine/chop_engine.h`):
 
-- Loads a WAV (or a built-in 92 BPM demo loop), detects **tempo, key and transients**
+- Loads a WAV or, on the MPC, an MP3 (or a built-in 92 BPM demo loop), detects **tempo, key and transients**
 - **Chop modes:** 16 / 32 / 8 equal, transient (with sensitivity), 1/4 beat, 1/8 beat, bars
 - **8 banks × 16 pads**, base note, pitch, **key lock**, one-shot / gate / loop, reverse, choke, attack / release, velocity
 - **Flip:** hold C0 and the chops replay in a new order in time with the sequencer: Straight, Reverse, Shuffle, Stutter, Half-time, Skip, Random (seeded), with swing
@@ -169,8 +169,9 @@ A native sample-chopper instrument built on the same ideas as the app, sharing o
 - **Edit a chop's start (2.7):** with the transport stopped, hit a pad and turn *Chop Start* / *Start Fine*. Edits are saved with the project
 - **Recipes (2.7):** the app's 2,100 recipes in 21 packs. Pick one and hold the Flip note; *Off* brings your own settings back. *Surprise Me* / *Surprise All* pick one for you. Stars, search and locked steps are app-only
 - **MPC touch pages (2.8):** the loop as coloured, numbered chops, and under it the 16 steps they are rearranged into. FLIP: tap a chop, tap a step to put it there; repeat, pitch or reverse a step; *New flip*, *Back*. CHOP: how it is cut, a chop's start, and the 16 pads. RECIPES: what each recipe does to your loop, before you pick it. FIND: your samples. SOUND: filter, drive and the rest. *Play flip* plays without holding a note; *Play with the MPC* follows its transport
+- **Your drives (MPC, 2.9):** FIND opens any folder on the SSD, SD card, USB drive or internal drive and loads WAVs and MP3s from it. Longer songs load 32 seconds at a time; *Earlier* and *Later* move through them. *Save Chops* writes every chop as its own WAV into a new folder inside the open one
 
-**Akai MPC** (MPC OS 3.10.1+, built with the [MPC Plugin SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk) framework): copy `ECHOSCAPE - VST - Chop Lab` into `VST2 Plugins` on your drive, enable *Preferences → Enhancements (Beta) → Enable Enhancements* and *External Plugin Support*, and put WAVs in a `Chop Lab Samples` folder next to `VST2 Plugins`. Works on the 32-bit and 64-bit MPCs and the MPC desktop software (3.10.2+). It is an instrument, so it does not load on the MPC Sample. Full steps: [`plugins/mpc/INSTALL.txt`](plugins/mpc/INSTALL.txt).
+**Akai MPC** (MPC OS 3.10.1+, built with the [MPC Plugin SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk) framework): copy `ECHOSCAPE - VST - Chop Lab` into `VST2 Plugins` on your drive, enable *Preferences → Enhancements (Beta) → Enable Enhancements* and *External Plugin Support*, and pick your samples on the FIND page, or put them in a `Chop Lab Samples` folder next to `VST2 Plugins`. Works on the 32-bit and 64-bit MPCs and the MPC desktop software (3.10.2+). It is an instrument, so it does not load on the MPC Sample. Full steps: [`plugins/mpc/INSTALL.txt`](plugins/mpc/INSTALL.txt).
 
 **CLAP:** copy `Chop Lab.clap` to your CLAP folder (`~/.clap`, `C:\Program Files\Common Files\CLAP`, `~/Library/Audio/Plug-Ins/CLAP`) and put WAVs in `Documents/Chop Lab Samples`. See [`plugins/clap/README.txt`](plugins/clap/README.txt).
 

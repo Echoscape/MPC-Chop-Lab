@@ -122,7 +122,7 @@ bool runTaps()
                           if (whole(pRecipe) && whole(pRecipePack) == browsePack_) follow(flipNow());
                           break;
             case tapRow: setRecipe(browsePack_, topRow_ + t.k); setHand(nullptr); rebuild = true; break;
-            case tapFile: if (topFile_ + k <= numFiles()) tellHost(pSample, (float)(topFile_ + k)); break;
+            case tapFile: openLine(topFile_ + k); break;
             case tapDo:
                 switch (t.k) {
                     case doNewFlip: newFlip(ns); rebuild = true; break;
@@ -134,16 +134,17 @@ bool runTaps()
                     case doRowsUp: topRow_ = (topRow_ + recipes::kPerPack - Picture::kRows) % recipes::kPerPack; break;
                     case doRowsDown: topRow_ = (topRow_ + Picture::kRows) % recipes::kPerPack; break;
                     case doFilesUp: topFile_ = std::max(0, topFile_ - Picture::kFiles); break;
-                    case doFilesDown: if (topFile_ + Picture::kFiles <= numFiles()) topFile_ += Picture::kFiles; break;
-                    case doRefresh: {
-                        rescan(); int at = 0;
-                        { std::lock_guard<std::mutex> lk(listMu_); for (size_t i = 0; i < files_.size(); ++i) if (files_[i] == loaded_->path) at = (int)i + 1; }
-                        topFile_ = 0; if (at) tellIfNew(pSample, (float)at); break;
-                    }
+                    case doFilesDown: if (topFile_ + Picture::kFiles < numLines()) topFile_ += Picture::kFiles; break;
+                    case doRefresh: lookAgain(); break;
+                    case doFolderUp: folderUp(); break;
+                    case doDrives: goTo(atDrives); break;
+                    case doPartBack: movePart(-1); break;
+                    case doPartNext: movePart(1); break;
+                    case doSaveChops: saveChops(*sn); break;
                     case doHalfBpm: case doDoubleBpm: {
                         const float b = sn->bpm * (t.k == doHalfBpm ? 0.5f : 2.f); if (b >= 40.f && b <= 200.f) tellHost(pBpm, b); break;
                     }
-                    default: if (t.k >= doNudge && t.k < kNumDos) nudge(t.k - doNudge); break;
+                    default: if (t.k >= doNudge && t.k < doNudge + 8) nudge(t.k - doNudge); break;
                 }
                 break;
             default: break;
@@ -199,7 +200,7 @@ void draw()
     p.flipLit = recipe || std::all_of(sn.hand, sn.hand + 16, [](const HandStep& h) { return h.on; }) ? 0 : flip;
     p.cutLit = recipe ? 0 : whole(pChopMode) + 1;
     // words
-    char b[48]; p.title = shorten(s.name, 26);
+    char b[48]; p.title = shorten(lost_ ? "Can't find " + s.name : s.name, 26);
     std::snprintf(b, sizeof b, "%.1f", (double)sn.bpm); p.tempo = b;
     p.key = s.keyRoot < 0 ? "-" : std::string(kNoteNames[s.keyRoot]) + (s.keyMinor ? " min" : " maj");
     std::snprintf(b, sizeof b, "%d chops", ns); p.chops = b;
@@ -222,11 +223,7 @@ void draw()
     std::memcpy(p.cell, rowCell_, sizeof rowCell_);
     for (int r = 0; r < Picture::kRows; ++r) { p.rowName[r] = recipeName(browsePack_, topRow_ + r + 1); p.rowTags[r] = recipeTags(recipes::kAll[browsePack_ * recipes::kPerPack + topRow_ + r]); }
     std::snprintf(b, sizeof b, "%d-%d", topRow_ + 1, topRow_ + Picture::kRows); p.recipePage = b;
-    // samples
-    const int total = numFiles() + 1; if (topFile_ >= total) topFile_ = 0;
-    for (int f = 0; f < Picture::kFiles && topFile_ + f < total; ++f) p.file[f] = shorten(sampleName(topFile_ + f), 30);
-    const int at = whole(pSample) >= total ? total - 1 : whole(pSample); if (at >= topFile_ && at < topFile_ + Picture::kFiles) p.fileLit = at - topFile_ + 1;
-    std::snprintf(b, sizeof b, "%d of %d", topFile_ / Picture::kFiles + 1, (total - 1) / Picture::kFiles + 1); p.filePage = b;
+    drawFiles(p);
 
     std::lock_guard<std::mutex> lk(picMu_);
     if (!p.same(pic_)) { pic_ = p; ++picVersion_; }
