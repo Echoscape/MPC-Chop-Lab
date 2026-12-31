@@ -94,8 +94,7 @@ Parameters
 Limits
   WAV and MP3, 32 seconds at a time. It can't see the samples of the project you
   have open until you save it. Starring and searching recipes, and locked steps,
-  are in the app only. 2.9 has not been tested on real MPC hardware yet: please
-  report problems on GitHub.
+  are in the app only. Please report problems on GitHub.
 
 https://github.com/Echoscape/MPC-Chop-Lab  |  https://www.thumpermusic.us/
 https://thumper1.bandcamp.com/  |  https://ko-fi.com/jamiestarrmusic
