@@ -12,3 +12,4 @@ clap-sdk/
 dist-handheld/
 desktop/app/index.html
 node_modules
+mpc-sample/build/

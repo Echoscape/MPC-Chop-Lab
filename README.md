@@ -54,6 +54,17 @@ A sample finder, analyzer, chopper and sequencer built around the **Akai MPC Liv
 Each plugin zip has an INSTALL.txt. You can also install the MPC plugin from the ECHOSCAPE Plugin Store.
 The Windows plugins use your DAW's standard parameter controls (no custom screen).
 
+### MPC Sample: test version 0.1.0
+
+![Chop Lab on the MPC Sample's screen](docs/images/mpc/mpc-sample.png)
+
+Chop Lab as its own app on Akai's MPC Sample (firmware 1.4, Developer Mode), run from the microSD card. **Never tried on a real unit yet**, and it can't record from the inputs. Source and tests are in [mpc-sample/](mpc-sample).
+
+| File | For |
+|---|---|
+| [Chop-Lab-and-Luma-MPC-Sample-0.1.0-test.zip](releases/Chop-Lab-and-Luma-MPC-Sample-0.1.0-test.zip) | Chop Lab and Luma 8 on one card, with a menu at the start |
+| [Chop-Lab-MPC-Sample-0.1.0-test.zip](releases/Chop-Lab-MPC-Sample-0.1.0-test.zip) | Chop Lab only |
+
 ## Handheld mode (Android 2.3): ANBERNIC RG Rotate
 
 On Android handhelds with built-in controls, Chop Lab switches to a square, button-driven layout made for the **ANBERNIC RG Rotate** (720×720 screen, D-pad, A/B/X/Y, L1/R1/L2/R2, Start/Select, no sticks). It works on other handhelds too, and on any device with a controller via the **🎮 Handheld layout** button. **Select + Start** goes back to the touch layout. Touch still works in handheld mode.

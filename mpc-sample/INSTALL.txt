@@ -1,0 +1,66 @@
+Chop Lab for MPC Sample, test version
+=====================================
+Load a loop, and Chop Lab cuts it up and flips it into a new beat, on Akai's MPC Sample.
+
+THIS IS A TEST VERSION. It has only run on a computer that stands in for an MPC Sample, never on a real one.
+It needs firmware 1.4 or later. It uses Akai's Developer Mode, which Akai calls beta.
+It does not replace Akai's software and writes nothing to the MPC's own storage. Everything stays on the microSD card.
+
+INSTALL
+1. Copy everything in this zip to the top level of a microSD card, so the card has  autorun.sh  and the folder  autorun  on it.
+   Use a spare card if you can.
+2. Put the card in the MPC Sample and switch it on.
+3. Turn on Developer Mode, once: hold SHIFT and press pad 8 (MIDI CONFIG), scroll to the bottom, open
+   "Dev Enhancements (Beta)", and confirm Developer Mode.
+
+OPEN IT
+1. SAVE YOUR PROJECT. Chop Lab closes Akai's software, and it does not save by itself.
+2. Turn the main volume and your headphones down.
+3. Restart the MPC Sample. Akai's software asks if it should run the script on the card. Choose Yes.
+4. Akai's software closes and Chop Lab opens. Press PLAY: a demo loop is loaded and already flipped.
+5. Press SAMPLE SELECT to load your own WAV or MP3 from the card.
+
+GO BACK TO AKAI'S SOFTWARE
+Hold SHIFT and STOP for one second, or choose Back to Akai's software in the Menu on the LOOP page.
+Akai's software then starts and asks about the script again: choose No.
+If anything gets stuck: switch off, take the card out, switch on. Delete autorun.sh and the folder autorun to remove Chop Lab.
+
+THE FOUR PAGES
+SAMPLE   the loop and its chops. The pads play them. The left button changes what the knobs do:
+         pitch, play, envelope, filter, dirt. KNOB FX goes to the filter, then to the dirt.
+CHOP     the picked chop close up. Knobs 1 and 2 move its start. Knob 3: cut sensitivity, or the loop's tempo.
+SEQ      the flip: 16 steps, one pad each. Hit a pad to put the picked chop there, or to take one out.
+         Hold a step and turn a knob for its pitch, repeats and direction, or the dial for another chop.
+         Left button: the next flip style. Then Recipes and Surprise. With SHIFT: back, what the pads do, New flip.
+LOOP     eight projects on pads 9 to 16, tempo, swing, saving as WAV, and the menu.
+
+BUTTONS
+The three above the screen do what the screen says. SHIFT shows a second set.
+Big dial      the next chop. Recipes and files: moves through the list, push it to choose. LOOP page: tempo.
+- and +       the other chops, if there are more than 16. With SHIFT: the flip before this one, and a new flip.
+PAD BANK      the same. Hold it and press pads 1-8 to pick one.
+MUTE          silences the flip, so you can play the pads by yourself. NOTE REPEAT: 1/8, 1/16, 1/32 with SHIFT.
+16 LEVELS     how the pads play: one shot, while held, or looped. With SHIFT: which pads cut each other off.
+ERASE         clears all steps. With SHIFT: the picked chop starts where it was cut again.
+SHIFT + pads 1 to 7   the seven flip styles.
+SAMPLE SELECT load a file. With SHIFT: save the flip or the chops as WAV.
+SEQ RECORD    what you play on the pads goes into the steps.
+TAP TEMPO     tap it, or hold it and turn the big dial. The fader is Chop Lab's volume.
+PLAY, STOP    do what they say. STOP when stopped: silence.   POWER   press twice: saves and switches off
+SAMPLE RECORD does nothing yet: this version can't record from the inputs.
+Files longer than 32 seconds: SHIFT on the SAMPLE page gives Earlier and Later.
+A MIDI keyboard plays the chops from C1 (note 36) up.
+
+YOUR MUSIC
+Projects save themselves on the card in Chop Lab/Projects. They remember where the sound file is, so leave it there.
+Saved WAVs are in the folder Chop Lab too.
+
+SAMPLEBOOT
+If you start apps with SampleBoot, don't copy autorun.sh. Put the folder  autorun  here instead:
+autorun/mods/Chop Lab/autorun  (so you get  autorun/mods/Chop Lab/autorun/autorun.sh ).
+
+IF SOMETHING GOES WRONG
+Send the file  choplab.log  from the folder  autorun  on the card, and say what you saw and heard.
+
+Licences and credits are in autorun/CHOP-LAB-LICENSES.txt.
+Not made or supported by Akai Professional.

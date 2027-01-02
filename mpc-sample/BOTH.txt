@@ -1,0 +1,22 @@
+Chop Lab and Luma 8 for MPC Sample, both on one card (test)
+===========================================================
+THESE ARE TEST VERSIONS. They have only run on a computer that stands in for an MPC Sample, never on a real one.
+You need firmware 1.4 or later. Everything stays on the microSD card. Nothing is written to the MPC's own storage.
+
+1. Copy everything in this zip to the top level of a microSD card. If Luma 8 is on it already, let the new files replace the
+   old ones. Your songs in the folder Luma stay.
+2. Put the card in the MPC Sample, switch it on, and turn on Developer Mode, once: hold SHIFT and press pad 8 (MIDI CONFIG),
+   scroll to the bottom, open "Dev Enhancements (Beta)", and confirm Developer Mode.
+3. Save your project: Akai's software closes and does not save by itself. Turn the main volume and headphones down.
+4. Restart. Akai's software asks if it should run the script on the card. Choose Yes.
+5. A menu opens. Pad 1 is Chop Lab, pad 2 is Luma 8, pad 3 goes back to Akai's software. Then press PLAY.
+
+CHANGE TO THE OTHER APP
+Hold SHIFT and STOP for one second. Akai's software starts and asks about the script again. Yes opens the menu.
+
+IF ANYTHING GETS STUCK
+Switch off, take the card out, switch on. To remove the apps, delete autorun.sh and the folder autorun from the card.
+Then send  choplab.log  (and  luma.log  if it was Luma) from the folder autorun, and say what you saw and heard.
+
+How to play each one: CHOP-LAB-READ-ME.txt and LUMA-READ-ME.txt. (The menu takes the place of Luma's own start, so step 4
+under OPEN IT there is now: choose Luma 8 in the menu.)

@@ -1103,6 +1103,9 @@ private:
 
     // ---- the MPC's pages: taps, going back, and the picture ----
     #include "chop_pages.inl"
+#ifdef CHOP_APP
+    #include "chop_app.inl"
+#endif
 
     // Chop Start and Start Fine always show the selected chop. A value that differs from what was last shown is a
     // move by the user (or automation). Returns true when the slices have to be rebuilt.
@@ -1175,7 +1178,10 @@ private:
         while (run_.load()) {
             if (restoreFile()) lastIdx = -1;
             if (stopPlay_.exchange(false)) tellHost(pPlayFlip, 0.f);
-            const bool touched = runTaps();
+            bool touched = runTaps();
+#ifdef CHOP_APP
+            touched |= runAsks();
+#endif
             rollRecipe();
             const bool turned = watchFlip();
             const int recipe = param(pRecipe) < 0.5f ? 0 : (int)std::lround(param(pRecipePack)) * 1000 + (int)std::lround(param(pRecipe));
@@ -1193,7 +1199,14 @@ private:
             }
             if (mode != lastMode || std::fabs(sens - lastSens) > 0.01f || std::fabs(bpm - lastBpm) > 0.01f) { lastMode = mode; lastSens = sens; lastBpm = bpm; rebuild = true; }
             const bool edited = syncEdits(false);   // before the rebuild, so a move lands on the cut it was made on
-            if (rebuild || edited) { publish(makeSnap(loaded_)); syncEdits(true); if (recipeText_) { recipeText_ = false; tellHost(pChopMode, param(pChopMode)); } }
+            if (rebuild || edited) { publish(makeSnap(loaded_)); syncEdits(true); if (recipeText_) { recipeText_ = false; tellHost(pChopMode, param(pChopMode)); }
+#ifdef CHOP_APP
+                showDetail();
+#endif
+            }
+#ifdef CHOP_APP
+            settleProject();
+#endif
             auditionEdit();
             collect();
             if (wantPicture_) draw();
